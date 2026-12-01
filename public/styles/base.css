@@ -182,3 +182,10 @@ th { background: var(--soft); font-size: .79rem; letter-spacing: .025em; }
   .state-row { grid-template-columns: repeat(3,1fr); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+/* Interfaces page (ported from the live 0.1.32 build) */
+.section-lead { max-width: 70rem; color: var(--muted); font-size: 1.04rem; margin: -.2rem 0 1.5rem; }
+.o2at-page-hero { padding-block: clamp(1.5rem, 2.7vw, 2.5rem) 1.5rem; }
+.o2at-page-hero .lead { max-width: 58rem; margin-bottom: 1.2rem; }
+.o2at-page-hero .actions { margin-bottom: 0; }
+.profile-copy > p { color: var(--muted); }
