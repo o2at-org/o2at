@@ -314,13 +314,15 @@ th { background: var(--soft); font-size: .79rem; letter-spacing: .025em; }
   .hardware-card { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
   .hardware-card figcaption span { font-size: .72rem; }
 }
+@media (max-width: 960px) {
+  .site-footer { grid-template-columns: 1fr; }
+  .footer-links { flex-wrap: wrap; }
+  .footer-note, .copyright { grid-column: auto; }
+}
 @media (max-width: 540px) {
   .number-grid { grid-template-columns: 1fr; }
   .number-item, .number-item + .number-item { padding: 1rem 0; border-left: 0; border-bottom: 1px solid var(--line); }
   .number-item:last-child { border-bottom: 0; }
-  .site-footer { grid-template-columns: 1fr; }
-  .footer-links { flex-wrap: wrap; }
-  .footer-note, .copyright { grid-column: auto; }
   .result-grid { grid-template-columns: 1fr 1fr; }
   .state-row { grid-template-columns: repeat(3,1fr); }
 }

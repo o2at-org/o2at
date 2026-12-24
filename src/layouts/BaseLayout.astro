@@ -4,7 +4,7 @@ interface Props { title: string; description: string; noCanonical?: boolean }
 const { title, description, noCanonical = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, 'https://o2at.net').toString();
 /** Change this when a stylesheet or script in public/ changes, so browsers fetch the new copy. */
-const v = '0.1.31';
+const v = '0.1.36';
 ---
 <!doctype html>
 <html lang="en-GB">
