@@ -1,0 +1,245 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DiagramFigure from '../components/DiagramFigure.astro';
+import ArchitectureExplorer from '../components/ArchitectureExplorer.astro';
+---
+<BaseLayout title="O²AT Type 1 and Type 2 architecture" description="Type 1 uses duplex optical Ethernet with receiver credits. Type 2 adds a dedicated optical timing path, either from the DAC back to the source or from a master reference forward to the DAC.">
+  <header class="o2at-page-hero page-intro wrap">
+    <p class="eyebrow">Optical transport architecture</p>
+    <h1>O²AT Type 1 and Type 2</h1>
+    <p class="lead">Type 1 uses duplex optical Ethernet with receiver credits. Type 2 adds a dedicated optical timing path, either from the DAC back to the source or from a master reference forward to the DAC.</p>
+    <div class="actions">
+      <a class="button" href="#type-1">View the Type 1 and 2 diagrams</a>
+      <a class="button secondary" href="#interface-matrix">Compare interfaces</a>
+    </div>
+  </header>
+  <section class="section section-top">
+    <div class="wrap profile-copy">
+      <h2>Why use 1G optical Ethernet for audio?</h2>
+      <p>TOSLINK in consumer equipment typically carries S/P-DIF over plastic optical fibre. Many devices limit it to 96 or 192 kHz stereo PCM, with DSD64 via DoP available on some pairs. Those are equipment limits, distinct from the signalling rates of individual optical modules. S/P-DIF encodes timing with the data using biphase mark coding. The receiver recovers that timing to decode the signal. The DAC’s PLL, buffering and clock design determine how much recovered timing variation can reach conversion.</p>
+      <p>USB Audio over copper can share supply and ground conductors. External I²S over LVDS uses differential pairs, often on an HDMI-shaped connector. Its pinout, permitted cable length and timing margin depend on the implementation. Fibre breaks the conductive signal path between its endpoints. A coaxial clock lead, shield, power earth or another copper connection can still join the chassis.</p>
+      <p>The v0.2 draft specifies qualified duplex <code>1000BASE-SX</code> for the baseline and permits explicitly qualified <code>1000BASE-LX</code> single-mode links. The <code>1.25 GBd</code> serial stream uses <code>8b/10b</code> coding and provides <code>1.000 Gb/s</code> of MAC service in each direction. Module-rated examples include up to 550 m on qualified 50 µm multimode fibre for SX, including suitable OM3 or OM4 installations, and 10 km over compatible single-mode fibre such as OS2 for LX/LH. Use the actual optical budget and module ratings for each hop. <a href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html">Cisco optical specifications</a>.</p>
+      <p>On 1G, stereo PCM32 at <code>1,536 kHz</code> carries <code>98.304 Mb/s</code> of audio, and conventional stereo DSD2048 carries <code>180.6336 Mb/s</code>. Admission must also account for framing, link overhead and traffic margins. The draft also includes stereo PCM32 at <code>2,822.4</code> and <code>3,072 kHz</code> and a separately identified 48 kHz-derived DSD2048 rate. <a href="/explore/">Calculate occupied Ethernet capacity</a>.</p>
+      <p>Starting at 1G lowers the required SerDes rate and gives the receiver designer a choice of low-power optics. The Coherent FTLF8519P3xyL family, for example, specifies module dissipation below <code>500 mW</code>. Cisco rates its 10GBASE-SR SFP-10G-SR-X at <code>1 W</code> maximum. 10G SFP+ remains an optional route for higher channel counts. Module dissipation, regulator noise and coupling into the DAC must be assessed on the assembled design. <a href="https://www.coherent.com/resources/datasheet/networking/optical-transceivers/sfp/ftlf8519p3byl-transceiver-ds.pdf">Coherent module datasheet</a> · <a href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html">Cisco 10G module power ratings</a>.</p>
+      <p>O²AT puts a fixed <code>12-byte</code> header and uncompressed PCM or packed native DSD in Layer 2 Ethernet frames. <code>0x88B5</code> is a local experimental EtherType for controlled testing. A hardware bridge can process the stream without IP, UDP or TCP. Host implementations still incur operating-system and scheduling costs when they use kernel interfaces such as raw sockets. <a href="/downloads/O2AT_v0.2_Whitepaper.pdf">v0.2 draft, §§5 and 7</a>.</p>
+    </div>
+  </section>
+  <section class="section section-top" id="hardware-concept">
+    <div class="wrap">
+      <h2>What the optical connection could look like</h2>
+      <p>This illustration shows a transport and DAC connected through duplex LC fibre, with a separate master clock generator distributing a 10 MHz reference to both. The illustrated chassis are a proposed arrangement, not a product.</p>
+      <figure class="hardware-concept">
+        <div class="hardware-concept-crop">
+          <img src="/assets/o2at-rear-panels-v3.webp" alt="Illustrated rear panels of a transport, a DAC and a master clock generator. A duplex LC fibre patch lead, with its two fibres numbered 1 and 2, joins the O&sup2;AT SFP ports of the transport and DAC, and 10 MHz cables run from the clock generator to both units." loading="lazy">
+        </div>
+        <figcaption>Type 1 returns receiver credits and status. A dedicated reverse optical reference belongs to the proposed Type 2A profile. A normal Ethernet switch does not preserve that reference. The diagrams below show the current distinctions.</figcaption>
+        <p><a href="/assets/o2at-rear-panels-v3.webp">View the full-size image</a>.</p>
+      </figure>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap"><ArchitectureExplorer/></div>
+  </section>
+  <section class="section section-top" id="architecture-comparison">
+    <div class="wrap">
+      <h2>Compare the optical paths</h2>
+      <p>Type 1 retains a return path for receiver credits. The proposed reference profiles assign a separate role to clock transfer, with different physical and control requirements.</p>
+      <DiagramFigure
+        id="architecture-comparison"
+        source="/diagrams/architecture-comparison-source.py"
+        title="Type 1 and Type 2 signal roles"
+        status="Type 1 baseline; Type 2A and Type 2B proposed"
+        caption="Cyan carries audio towards the DAC. Amber returns receiver credits. Green identifies a candidate or separate optical reference. Type 2A still needs a defined runtime control path; Type 2B needs a second optical port."
+        description={[
+          "Type 1 uses one duplex 1G SFP at each endpoint: audio forward, cumulative receiver credits back. The DAC conversion clock remains local.",
+          "Proposed Type 2A uses one duplex SFP: audio forward, candidate coded reference back. A clock-only return cannot also carry the baseline credits and status without another defined mechanism.",
+          "Proposed Type 2B uses port 1 for audio and credits and another optical port for a forward timing reference. The waveform and receiver require qualification.",
+        ]}
+      />
+    </div>
+  </section>
+  <section id="type-1" class="section section-top">
+    <div class="wrap profile-copy">
+      <p class="eyebrow">Baseline tier</p>
+      <h2>Type 1 · Duplex audio and receiver credits</h2>
+      <p>One 1G duplex LC SFP at each endpoint supports a direct link or a qualified Layer 2 switched path. Fibre A carries the audio frames towards the DAC. Fibre B returns cumulative receiver credits and status. The DAC uses its local audio clock to drain the FIFO. A matched <code>10 MHz</code> external reference can discipline that clock. The link’s own clock recovery serves Ethernet reception.</p>
+      <DiagramFigure
+        id="optical-type-1"
+        title="Type 1 signal paths"
+        status="Baseline arrangement · based on v0.2"
+        caption="A switch forwards audio and receiver-credit frames. Optional PAUSE terminates at the neighbouring MAC. The coaxial 10 MHz reference is separate."
+        description={[
+          "Forward audio travels from the source through an optional managed Layer 2 switch to the DAC.",
+          "Receiver-credit frames travel in the reverse direction. A PAUSE frame acts only on its adjacent Ethernet link.",
+          "The local DAC oscillator sets conversion timing. An optional matched BNC reference can discipline it.",
+        ]}
+      />
+      <p>IEEE <code>802.3x PAUSE</code> can protect an adjacent link against temporary congestion. A switch does not forward the DAC’s PAUSE as an audio-rate command to the source. Receiver credits carry end-to-end pacing. Multi-room use additionally needs per-hop admission, suitable forwarding and explicit synchronisation if rooms must play to the same sample epoch. <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/lyr2-fwd/flowcontrol-stormcontrol/flow-control-and-storm-control-configuration-guide/configure-flow-control.html">Cisco MAC flow-control guidance</a>.</p>
+      <p>A <code>10 MHz</code> source such as the MUTEC REF10 NANO provides a frequency reference. Match the BNC cable, input impedance and voltage to the receiver’s specification. Frequency discipline and sample-phase alignment are distinct engineering requirements. <a href="https://www.mutec-net.com/downloads/manuals/MUTEC_REF10_NANO_Manual_V1_E.pdf">MUTEC BNC output specification</a>.</p>
+    </div>
+  </section>
+  <section id="type-2a" class="section section-top">
+    <div class="wrap profile-copy">
+      <p class="eyebrow">Reference tier · proposed extension</p>
+      <h2>Type 2A · Single-SFP reverse clocking</h2>
+      <p>A direct duplex fibre pair connects the source and DAC. Fibre A carries forward Layer 2 audio. In clock-only operation, fibre B carries a repeating <code>8b/10b</code> symbol pattern generated at a rate tied to the DAC’s audio reference. A candidate pattern uses a <code>K28.5</code> comma with a following data symbol such as <code>D21.5</code>. Implementation must specify the sequence, running disparity and transition density.</p>
+      <DiagramFigure
+        id="optical-type-2a"
+        title="Type 2A reverse reference path"
+        status="Proposed profile · point-to-point"
+        caption="Audio flows towards the DAC. The DAC sends a coded optical carrier back towards the source. The source recovers its frequency and derives audio pacing."
+        description={[
+          "One duplex LC SFP at each endpoint carries audio forward and a candidate repeating optical carrier in reverse.",
+          "The DAC’s local oscillator, optionally disciplined by a 10 MHz reference, sets the carrier relationship and conversion timing.",
+          "The source recovers the carrier with its SerDes. A clock-only reverse path needs a separately specified mechanism for runtime control and fault signalling.",
+        ]}
+      />
+      <p>At <code>1.25 GBd</code>, a 10-bit code group corresponds to a <code>125 MHz</code> rate. The source must qualify the recovered clock and derive the required audio-family rate. The <code>10 MHz</code> reference, recovered PHY clock and DAC sample clock have defined relationships and separate functions. Even with common frequency, elastic storage, packet admission and safe clock-loss handling still matter. Repeating symbols remove varying packet contents from the carrier. Residual jitter from the reference, transmitter, optical receiver and CDR remains a measurement item.</p>
+      <p>A clock-only return cannot simultaneously carry v0.2 receiver credits or status. Before Type 2A can be implemented as an interoperable profile, it needs a defined control path or a specified change between negotiation and clock-only operation, with explicit rules for prefill, stop, loss of lock and restart. Standard SFP modules are candidates. The module, host SerDes and non-standard clock-only mode require qualification together.</p>
+    </div>
+  </section>
+  <section id="type-2b" class="section section-top">
+    <div class="wrap profile-copy">
+      <p class="eyebrow">Reference tier · proposed extension</p>
+      <h2>Type 2B · Dual-SFP forward clocking</h2>
+      <p>Each endpoint has two optical ports. Port 1 carries the baseline duplex audio and control traffic, including end-to-end receiver credits and any optional link-local PAUSE. Port 2 carries a separate forward reference from the clock-master transport or a qualified master-clock optical transmitter to the DAC. A duplex module has one transmitter in each endpoint, so the second forward signal requires a second physical optical path.</p>
+      <DiagramFigure
+        id="optical-type-2b"
+        title="Type 2B forward reference path"
+        status="Proposed profile · separate optical reference"
+        caption="Port 1 carries forward audio and return control. Port 2 carries a forward reference independently of the Ethernet traffic."
+        description={[
+          "The clock-master transport sends audio to the DAC on port 1. The DAC returns credits on the same duplex link.",
+          "A separate optical transmitter sends a coded or otherwise qualified reference to the DAC’s clock receiver on port 2.",
+          "An optional matched 10 MHz BNC input disciplines the clock master. The DAC’s local synthesis and converter use the recovered reference relationship.",
+        ]}
+      />
+      <p>The reference path may represent <code>10 MHz</code> or a specified word-clock family. Ordinary Ethernet SFPs must not be assumed to accept a raw low-frequency square wave. Define line coding or qualify a purpose-built transmitter and receiver, then measure lock acquisition, loss, jitter transfer and frequency accuracy. The reference path is point-to-point. Any switched data path remains subject to the Type 1 admission rules.</p>
+    </div>
+  </section>
+  <section id="interface-matrix" class="section section-top">
+    <div class="wrap">
+      <h2>Interface comparison</h2>
+      <div class="data-table-wrap profile-matrix" tabindex="0" role="region" aria-label="Scrollable comparison of six digital audio interfaces">
+        <table>
+          <caption>Equipment examples and proposed O²AT profile limits. Optical reach depends on the module, cable and loss budget.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Characteristic</th>
+              <th scope="col">TOSLINK</th>
+              <th scope="col">USB Audio (UAC 2.0)</th>
+              <th scope="col">I²S LVDS (HDMI connector)</th>
+              <th scope="col">O²AT Type 1</th>
+              <th scope="col">O²AT Type 2A</th>
+              <th scope="col">O²AT Type 2B</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Physical medium and connector</th>
+              <td>Plastic optical fibre and keyed EIAJ/TOSLINK connector.</td>
+              <td>Copper USB. VBUS and ground may be present.</td>
+              <td>Copper differential pairs with vendor-specific pinouts.</td>
+              <td>One duplex LC 1G SFP per endpoint.</td>
+              <td>One duplex LC 1G SFP per endpoint. Reverse fibre carries the candidate clock carrier.</td>
+              <td>Two optical ports per endpoint. Duplex audio/control link plus dedicated forward reference.</td>
+            </tr>
+            <tr>
+              <th scope="row">Galvanic isolation</th>
+              <td>Across the optical link.</td>
+              <td>Requires a suitable isolation design.</td>
+              <td>Requires a suitable isolation design.</td>
+              <td>Across the optical link. Optional BNC reference can join grounds.</td>
+              <td>Across both fibres. Optional BNC reference can join grounds.</td>
+              <td>Across both optical links. Check other cables and chassis bonds.</td>
+            </tr>
+            <tr>
+              <th scope="row">Audio formats and rates</th>
+              <td>Common stereo PCM examples up to 24-bit / 192 kHz. DSD64 via DoP on compatible equipment.</td>
+              <td>Host and endpoint dependent. Existing examples accept 705.6 and 768 kHz PCM.</td>
+              <td>Endpoint dependent. Published examples reach 1,536 kHz PCM. Native DSD1024 was tested on selected equipment.</td>
+              <td>Proposed PCM32 to 2,822.4 or 3,072 kHz and native DSD2048, subject to admission.</td>
+              <td>Proposed PCM32 to 2,822.4 or 3,072 kHz and native DSD2048, subject to admission.</td>
+              <td>Proposed PCM32 to 2,822.4 or 3,072 kHz and native DSD2048, subject to admission.</td>
+            </tr>
+            <tr>
+              <th scope="row">Ethernet switch compatibility</th>
+              <td>No.</td>
+              <td>No. USB hubs are a different topology.</td>
+              <td>No.</td>
+              <td>Direct or qualified Layer 2 switching.</td>
+              <td>Point-to-point. A switch does not preserve the reverse PHY carrier.</td>
+              <td>Direct reference profile. Only the data path could be switched after qualification.</td>
+            </tr>
+            <tr>
+              <th scope="row">Flow control and pacing</th>
+              <td>Source sends continuously. No return channel.</td>
+              <td>Asynchronous endpoints can report audio-rate feedback to the host.</td>
+              <td>Separate clock and data signals. No common credit scheme.</td>
+              <td>End-to-end receiver credits. Optional PAUSE acts on each adjacent link.</td>
+              <td>Source follows recovered frequency. Runtime control and fault signalling still need a defined path.</td>
+              <td>Receiver credits on the data link. Optional adjacent-link PAUSE.</td>
+            </tr>
+            <tr>
+              <th scope="row">Conversion clock</th>
+              <td>Receiver recovers S/P-DIF framing and timing. DAC clock handling varies.</td>
+              <td>An asynchronous DAC can use its local audio clock.</td>
+              <td>Source supplies bit and word clocks. Receiver conversion design varies.</td>
+              <td>DAC local clock, optionally disciplined by a 10 MHz reference.</td>
+              <td>DAC owns conversion and supplies the source with a timing reference.</td>
+              <td>DAC uses a local clock disciplined by the recovered forward reference.</td>
+            </tr>
+            <tr>
+              <th scope="row">Maximum cable reach</th>
+              <td>Transmitter, receiver and cable specification determine reach.</td>
+              <td>Depends on USB speed, cable and any active extension.</td>
+              <td>Depends on driver, receiver, cable and clock rate.</td>
+              <td>Qualified link budget. Examples: SX up to 550 m on 50 µm fibre, LX/LH up to 10 km on single-mode fibre.</td>
+              <td>Audio link as above. Reverse-carrier reach needs separate qualification.</td>
+              <td>Audio link as above. Qualify the reference link independently.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-hint">Swipe or scroll horizontally to compare all six interfaces.</p>
+      <p>For other optical designs and network media transports, see <a href="/interfaces/#optical-audio-links">existing SFP audio links</a> and <a href="/interfaces/#audio-over-ip">audio over IP and network-audio protocols</a>.</p>
+    </div>
+  </section>
+  <section id="reference-hardware" class="section section-top">
+    <div class="wrap profile-copy">
+      <h2>Open specification and FPGA validation plan</h2>
+      <p>The project intends to publish an open Layer 2 specification and reference designs without O²AT royalties. The v0.2 draft proposes MIT licensing for software and RTL and CERN-OHL-P v2 for hardware. Third-party FPGA IP and tools retain their own terms. <a href="/downloads/O2AT_v0.2_Whitepaper.pdf">v0.2 draft, §§4 and 7</a>.</p>
+      <p>The Sipeed Tang Mega 138K Pro Dock is a candidate platform. Its Gowin FPGA and two SFP+ cages make it possible to investigate a qualified <code>1.25 GBd</code> implementation. A RISC-V soft core or supported integrated processor can handle configuration and telemetry. The timing-critical PCS, comma alignment, MAC, packing and FIFO belong in hardware. No O²AT hardware validation results are published for this platform.</p>
+      <p>Validation should capture recovered clock quality, <code>K28.5</code> alignment, bit errors, <code>10 MHz</code> discipline, FIFO occupancy under load, measured latency and restart behaviour. Type 2 also needs a qualified waveform, control behaviour and reference-loss tests before conformance can be claimed. <a href="/build-and-test/#fpga-reference">O²AT validation plan</a> · <a href="https://en.wiki.sipeed.com/hardware/en/tang/tang-mega-138k/mega-138k-pro.html">Sipeed board and toolchain documentation</a>.</p>
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  .hardware-concept {
+    margin: 1rem 0;
+  }
+  .hardware-concept-crop {
+    border-radius: 10px;
+    overflow: hidden;
+    line-height: 0;
+  }
+  .hardware-concept-crop img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .hardware-concept figcaption {
+    margin-top: 0.8rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .hardware-concept p {
+    font-size: 0.9rem;
+  }
+  @media (width<=760px) {
+    :global([data-diagram-id="architecture-comparison"] .o2at-diagram-caption) {
+      text-align: left !important;
+      hyphens: none !important;
+    }
+  }
+</style>

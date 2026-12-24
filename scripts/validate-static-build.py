@@ -140,16 +140,19 @@ def main() -> int:
                 if fragment not in id_sets.get(file, set()):
                     errors.append(f'{path.relative_to(DIST)}: missing fragment {href}')
     manifest = json.loads((ROOT / 'spec/source-manifest.json').read_text(encoding='utf-8'))
+    published = json.loads((ROOT / 'public/specification/source-manifest.json').read_text(encoding='utf-8'))
     checks = [
         (ROOT / 'spec/source/O2AT_v0.2_Whitepaper.odt', manifest['sourceSha256']),
-        (DIST / 'downloads/O2AT_v0.2_Whitepaper.pdf', manifest['matchingPdfSha256']),
+        (DIST / 'downloads/O2AT_v0.2_Whitepaper.pdf', published['matchingPdfSha256']),
     ]
     for file, expected in checks:
         actual = hashlib.sha256(file.read_bytes()).hexdigest()
         if actual != expected:
             errors.append(f'{file}: SHA-256 mismatch: {actual}')
-    if not (DIST / 'downloads/O2AT_v0.2_Whitepaper.odt').is_file():
-        errors.append('Missing editable ODT download.')
+    # The ODT and the web edition made from it are older than the published PDF.
+    for retired in ('downloads/O2AT_v0.2_Whitepaper.odt', 'specification/full/index.html'):
+        if (DIST / retired).exists():
+            errors.append(f'Retired specification file would be published: {retired}')
     if (DIST / 'social-card.svg').is_file() and b'https://' in (DIST / 'social-card.svg').read_bytes():
         errors.append('Social card must be self-contained, with no remote asset dependency.')
 

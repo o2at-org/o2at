@@ -1,0 +1,118 @@
+.clock-interaction {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem 1.5rem;
+  margin-block: 1.25rem 0.5rem;
+  display: flex;
+}
+.clock-interaction[hidden] {
+  display: none;
+}
+.clock-filters {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  display: flex;
+}
+.clock-filters > span {
+  color: var(--muted);
+  margin-right: 0.25rem;
+  font-size: 0.87rem;
+}
+.clock-interaction button {
+  font: inherit;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  min-height: 44px;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.88rem;
+}
+.clock-interaction button:hover,
+.clock-interaction button[aria-pressed="true"] {
+  background: var(--soft);
+  border-color: var(--accent-strong);
+}
+.clock-interaction button:focus-visible,
+.clock-state svg [data-state]:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+.clock-state svg [data-state] {
+  cursor: pointer;
+  transition: opacity 0.18s;
+}
+.clock-state svg rect[data-state]:hover,
+.clock-state svg rect[data-state].is-clock-selected {
+  stroke-width: 3px;
+  stroke: #006e73;
+}
+.clock-state svg [data-flow] {
+  transition: opacity 0.18s;
+}
+.clock-state svg .is-clock-dimmed {
+  opacity: 0.18;
+}
+.clock-state:not(.is-clock-paused) svg path[data-flow="fallback"] {
+  stroke-dasharray: 7 5;
+  animation: 2.8s linear infinite clock-route;
+}
+@keyframes clock-route {
+  to {
+    stroke-dashoffset: -24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock-state svg path[data-flow="fallback"] {
+    animation: none !important;
+  }
+  .clock-state svg [data-flow],
+  .clock-state svg [data-state] {
+    transition: none;
+  }
+}
+.clock-inspector {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+  margin-block: 1.25rem 1.5rem;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+}
+.clock-inspector h3 {
+  margin: 0.25rem 0 0.4rem;
+}
+.clock-inspector > p:not(.eyebrow) {
+  color: var(--text-secondary);
+  margin: 0.25rem 0 1rem;
+}
+.clock-inspector dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  display: grid;
+}
+.clock-inspector dl > div {
+  border-top: 1px solid var(--line);
+  padding-top: 0.65rem;
+}
+.clock-inspector dt {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.clock-inspector dd {
+  color: var(--text-secondary);
+  margin: 0.35rem 0 0;
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+@media (width<=760px) {
+  .clock-inspector dl {
+    grid-template-columns: 1fr;
+  }
+  .clock-interaction {
+    align-items: flex-start;
+  }
+}

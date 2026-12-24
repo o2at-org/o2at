@@ -1,21 +1,26 @@
 ---
-const { title, description = 'Open Optical Audio Transport: an open Layer 2 optical audio proposal centred on 1G SFP.', noCanonical = false } = Astro.props;
+interface Props { title: string; description: string; noCanonical?: boolean }
+
+const { title, description, noCanonical = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, 'https://o2at.net').toString();
+/** Change this when a stylesheet or script in public/ changes, so browsers fetch the new copy. */
+const v = '0.1.31';
 ---
 <!doctype html>
 <html lang="en-GB">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f7f7" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F7F7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0E14" />
+    <script is:inline src={`/scripts/theme.js?v=${v}`}></script>
     <meta name="description" content={description} />
-    <meta name="author" content="Open Optical Audio Transport Project" />
-    <meta name="editor" content="LinuxProphet" />
     {!noCanonical && <link rel="canonical" href={canonical} />}
     <link rel="icon" type="image/svg+xml" href="/brand/o2at_superscript_black.svg" />
-    <link rel="alternate" type="application/rss+xml" title="O2AT Journal" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="O²AT Journal" href="/rss.xml" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="O2AT" />
+    <meta property="og:site_name" content="O²AT" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -27,30 +32,52 @@ const canonical = new URL(Astro.url.pathname, 'https://o2at.net').toString();
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content="https://o2at.net/social-card.png" />
-    <title>{title} · O2AT</title>
-    <link rel="stylesheet" href="/styles/site.css" />
+    <title>{title} · O²AT</title>
+    <link rel="stylesheet" href={`/styles/tokens.css?v=${v}`} />
+    <link rel="stylesheet" href={`/styles/base.css?v=${v}`} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="wordmark" href="/" aria-label="O2AT, Open Optical Audio Transport"><img src="/brand/o2at_superscript_black.svg" alt="O2AT, Open Optical Audio Transport" width="126" height="46" /></a>
-      <button class="nav-toggle" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      <a class="wordmark" href="/" aria-label="O²AT, Open Optical Audio Transport"><span class="wordmark-mark" aria-hidden="true"></span></a>
       <nav id="primary-nav" class="primary-nav" aria-label="Primary">
         <a href="/how-it-works/">How it works</a>
+        <a href="/architecture/">Architecture</a>
         <a href="/clocking/">Clocking</a>
         <a href="/specification/">Specification</a>
         <a href="/workflows/">Workflows</a>
         <a href="/explore/">Explore</a>
         <a href="/build-and-test/">Build &amp; test</a>
+        <a href="/glossary/" aria-current={Astro.url.pathname === '/glossary/' ? 'page' : undefined}>Glossary</a>
       </nav>
+      <div class="header-controls">
+        <button id="theme-toggle" class="theme-toggle" type="button" hidden><svg aria-hidden="true" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15.5 10.9A6.9 6.9 0 0 1 7.1 2.5a6.8 6.8 0 1 0 8.4 8.4Z"></path></svg><span class="theme-toggle-label">Dark mode</span></button>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+      </div>
     </header>
     <main id="main"><slot /></main>
     <footer class="site-footer">
-      <div class="footer-brand"><a class="wordmark" href="/" aria-label="O2AT home"><img src="/brand/o2at_superscript_black.svg" alt="O2AT, Open Optical Audio Transport" width="116" height="42" /></a><p>Open Optical Audio Transport</p></div>
-      <div class="footer-links"><a href="/contribute/">Contribute</a><a href="/journal/">Journal</a><a href="/about/">About</a><a href="/rss.xml">RSS</a><a href="https://signal.o2at.net/" target="_blank" rel="noopener noreferrer">Signal Bench</a><a href="https://wiki.o2at.net/" target="_blank" rel="noopener noreferrer">Engineering wiki</a><a href="https://github.com/o2at-org/o2at" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://linuxprophet.substack.com" target="_blank" rel="noopener noreferrer">Substack</a></div>
-      <p class="footer-note">O2AT v0.2 is an engineering proposal for review. It is not a ratified standard or a claim of shipping hardware.</p>
-      <p class="copyright">© 2026 Tunji Durodola · <a href="/specification/">Specification and source status</a></p>
+      <div class="footer-brand">
+        <a class="wordmark" href="/" aria-label="O²AT home"><span class="wordmark-mark" aria-hidden="true"></span></a>
+        <p>Open Optical Audio Transport</p>
+      </div>
+      <div class="footer-links">
+        <a href="/interfaces/">Interface references</a>
+        <a href="/glossary/">Glossary</a>
+        <a href="/contribute/">Contribute</a>
+        <a href="/journal/">Journal</a>
+        <a href="/about/">About</a>
+        <a href="/feed/">RSS</a>
+        <a href="https://signal.o2at.net/" target="_blank" rel="noopener noreferrer">Signal Bench</a>
+        <a href="https://wiki.o2at.net/" target="_blank" rel="noopener noreferrer">Engineering wiki</a>
+        <a href="https://github.com/o2at-org/o2at" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://linuxprophet.substack.com" target="_blank" rel="noopener noreferrer">Substack</a>
+      </div>
+      <p class="footer-note">O²AT v0.2 is an engineering proposal for review. It is not a ratified standard or a claim of shipping hardware.</p>
+      <p class="copyright">© <span id="copyright-year">2026</span> Tunji Durodola · <a href="/specification/">Specification and source status</a></p>
     </footer>
     <script is:inline src="/scripts/nav.js"></script>
+    <script is:inline src="/scripts/hardware-fallback.js"></script>
+    <script is:inline src={`/scripts/footer-year.js?v=${v}`}></script>
   </body>
 </html>
