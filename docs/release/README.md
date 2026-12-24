@@ -2,8 +2,8 @@
 
 This file documents the project-only release procedure. Host addresses, vhost paths and account details are intentionally stored outside the public repository.
 
-1. Select a reviewed Git commit and run `npm ci`, `npm test`, `npm run check` and `npm run build` with Node.js 24.22.2. The build runs the static link, asset, accessibility-markup, CSP and source-hash validator.
-2. Inspect `dist/` for required pages, source downloads, SVG diagrams and absence of private files.
+1. Select a reviewed Git commit and run `npm ci`, `npm test`, `npm run check` and `npm run build` with Node.js 24. The build runs the static link, asset, accessibility-markup, CSP and source-hash validator.
+2. Inspect `dist/` for required pages, downloads, SVG diagrams and absence of private files.
 3. Create a versioned release directory in the existing static site root on the verified host. Transfer only the contents of `dist/`; never overwrite an existing release.
 4. Validate ownership and read permissions, file count and SHA-256 manifest on host and local output.
 5. Update the project-specific release pointer atomically, then run the existing web-server configuration check and graceful reload only if its vhost or certificate selection changed.

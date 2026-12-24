@@ -1,0 +1,1602 @@
+[
+  {
+    "title": "Transport, discovery and session state",
+    "lead": "The optical link, capability negotiation, packet handling, admission and session lifecycle.",
+    "workflows": [
+      {
+        "number": 1,
+        "title": "System overview: audio forward, control back",
+        "status": "v0.2 explanation",
+        "summary": "The mandatory baseline uses full-duplex 1G optical Ethernet. The receiver controls conversion timing and returns cumulative credits so the source sends within available storage.",
+        "file": "01_system_overview",
+        "scope": "The fibre isolates the audio-link path. Separate coaxial clock, power-earth, USB or analogue connections may provide conductive paths between chassis. The diagram is an architectural view, not a claim that an existing DAC accepts O²AT.",
+        "relationships": [
+          "Audio crosses a duplex optical Ethernet link into a validated receiver buffer. The receiver audio clock controls conversion, while cumulative credits regulate source delivery over the return fibre.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.1, 5.1, 5.3, 6.1, 6.4",
+        "panels": [
+          {
+            "title": "Stored audio enters the transmitter",
+            "description": [
+              "Stored or generated audio → Transport FPGA, Ethernet and 1G SFP.",
+              "Transport FPGA, Ethernet and 1G SFP → 1G SFP and DAC-side FPGA validation: Fibre A: audio and forward control",
+              "1G SFP and DAC-side FPGA validation → Dual-clock audio FIFO."
+            ]
+          },
+          {
+            "title": "Use the receiver audio clock",
+            "description": [
+              "Dual-clock audio FIFO → Converter interface and D/A conversion.",
+              "Dual-clock audio FIFO → Retired-group and buffer accounting.",
+              "Receiver audio clock → Dual-clock audio FIFO: Read cadence",
+              "Receiver audio clock → Converter interface and D/A conversion: Conversion timing"
+            ]
+          },
+          {
+            "title": "Return control over the second fibre",
+            "description": [
+              "Retired-group and buffer accounting → Cumulative credits and status.",
+              "Cumulative credits and status → Transport FPGA, Ethernet and 1G SFP: Fibre B: return control"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Common optical Ethernet link startup",
+        "status": "v0.2 explanation",
+        "summary": "The mandatory baseline establishes a qualified 1000BASE-SX, full-duplex 1G Ethernet link before o2at discovery. Link-up alone does not permit playback.",
+        "file": "02_optical_link_startup",
+        "scope": "This is the common packet/control workflow, not a newly standardised clock architecture. The diagram shows the common SX optical profile; explicitly qualified LX links and paired forced-operation tests are separate permitted cases. A 10 MHz input is not required for Ethernet link-up. A 10G-only host cannot be assumed to support a 1G SFP. The two directions are Ethernet directions, not an implied raw optical clock channel.",
+        "relationships": [
+          "Confirm both SFP modules and qualified optics, enable transmitters only when compatible, establish a full-duplex 1G link, then permit o2at discovery while audio remains muted.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.1, 5.1, 5.3, 5.6",
+        "panels": [
+          {
+            "title": "Keep output muted while preparing the link",
+            "description": [
+              "Sequence host and module power; keep audio muted → SFP present at both ends?.",
+              "SFP present at both ends? → Report absent module; wait for insertion: No",
+              "SFP present at both ends? → Matched, qualified 1000BASE-SX optics and fibre?: Yes",
+              "Report absent module; wait for insertion → SFP present at both ends?."
+            ]
+          },
+          {
+            "title": "Wait for two fault-free optical paths",
+            "description": [
+              "Matched, qualified 1000BASE-SX optics and fibre? → Keep optical transmission disabled; report incompatibility: No",
+              "Matched, qualified 1000BASE-SX optics and fibre? → Enable optical transmitters; monitor loss of signal and faults: Yes",
+              "Enable optical transmitters; monitor loss of signal and faults → Both optical paths available without a module fault?.",
+              "Both optical paths available without a module fault? → Report optical fault; retain safe mute: No",
+              "Both optical paths available without a module fault? → Establish 1000BASE-X PCS/PMA at 1.25 GBd: Yes"
+            ]
+          },
+          {
+            "title": "Report diagnostics before discovery",
+            "description": [
+              "Report optical fault; retain safe mute → Both optical paths available without a module fault?.",
+              "Establish 1000BASE-X PCS/PMA at 1.25 GBd → Enable auto-negotiation; advertise full duplex.",
+              "Enable auto-negotiation; advertise full duplex → 1G full-duplex link established?.",
+              "1G full-duplex link established? → Report link fault; keep audio muted: No",
+              "1G full-duplex link established? → Report link speed, duplex and module diagnostics: Yes"
+            ]
+          },
+          {
+            "title": "Report link fault; keep audio muted",
+            "description": [
+              "Report link fault; keep audio muted → Enable auto-negotiation; advertise full duplex.",
+              "Report link speed, duplex and module diagnostics → Permit o2at HELLO discovery."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Common peer discovery and session negotiation",
+        "status": "v0.2 explanation",
+        "summary": "HELLO reports capabilities, OPEN fixes the admitted context, and START grants permission to send audio. The receiver begins playback only after the agreed prefill condition.",
+        "file": "03_discovery_and_negotiation",
+        "scope": "OPEN can prepare or acquire a clock; it does not certify that START can yet succeed. START requires a valid conversion clock and, in common-reference mode, an established frequency relationship. The selected clock arrangement must correspond to an admitted v0.2 clock_mode; proposed raw-clock return links require their own extension definition. Reference-tier successful HELLO, OPEN, START and PING responses include clock_status. Short streams can start below normal prefill only when their complete final range is buffered and FINAL_AUDIO agrees with END. An empty stream uses END with total_groups zero and no audio packet. Discovery broadcasts are bounded; established sessions use unicast.",
+        "relationships": [
+          "HELLO reports capabilities, OPEN admits an immutable context, and a successful START permits audio prefill under receiver credits.",
+          "Controls bind the MAC pair, VLAN context, session ID and nonce",
+          "Audio is not permitted before a successful START acknowledgement",
+          "Retry an identical request with the same transaction ID",
+          "Cached responses prevent duplicate side effects",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.1, 5.5, 5.6",
+        "panels": [
+          {
+            "title": "Discover and select a format",
+            "description": [
+              "Transport → DAC receiver: HELLO, session ID 0 and nonce 0",
+              "DAC receiver → Transport: Capabilities and reference-tier clock_status",
+              "Transport → Transport: Select an advertised format and channel map",
+              "Transport → DAC receiver: OPEN, ID 0, fresh nonce and mandatory descriptors",
+              "DAC receiver → DAC receiver: Admit format, packet profile and selected clock arrangement",
+              "DAC receiver → Transport: Accepted context, nonzero session ID and echoed nonce"
+            ]
+          },
+          {
+            "title": "Observe pending clock acquisition",
+            "description": [
+              "When Reference-tier clock acquisition is pending: Transport → DAC receiver: PING with the admitted context",
+              "When Reference-tier clock acquisition is pending: DAC receiver → Transport: Matching response and clock_status",
+              "Transport → DAC receiver: START with session ID and nonce",
+              "DAC receiver → DAC receiver: Check clock validity and any required frequency relationship",
+              "When START can succeed: DAC receiver → Transport: START acknowledgement and initial credit_state",
+              "When START can succeed: Transport → DAC receiver: Audio within the cumulative credit grant"
+            ]
+          },
+          {
+            "title": "Fill before playback",
+            "description": [
+              "When START can succeed: DAC receiver → DAC receiver: Fill the agreed prefill, then start playback",
+              "When START cannot succeed: DAC receiver → Transport: Failed control response"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Common format and forward-link capacity admission",
+        "status": "v0.2 explanation",
+        "summary": "Compare the complete forward wire demand with 1.000 Gb/s MAC service. The 1.25 GBd optical line rate already includes the 1000BASE-X 8b/10b overhead.",
+        "file": "04_format_and_capacity_admission",
+        "scope": "W includes MAC addresses and EtherType, the optional four-byte VLAN tag, the 12-byte o2at header, minimum MAC padding, FCS, preamble/SFD and inter-frame gap. Do not apply 8b/10b overhead a second time. For the paper's 125 us assembly target, choose G no larger than min(floor(1440/(4*C)), max(1, floor(r*125e-6))). Negotiate a fixed smaller G when required. The paper uses an 85% planning ceiling for advanced direct links, including other forward traffic; it is not a universal guaranteed-latency claim. Reverse full-duplex control does not consume forward serial capacity. Buffer and clock feasibility remain separate admission requirements. Optional 10G fabric capability must be explicitly supported and admitted, not presumed.",
+        "relationships": [
+          "Check endpoint capabilities, construct an aligned packet budget, compare it with 1.000 Gb/s MAC service and apply the selected admission policy.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.1, 5.3, 5.5, 5.6, 5.8, 6.5",
+        "panels": [
+          {
+            "title": "Endpoint capability",
+            "description": [
+              "Proposed format, rate, channel count C and channel map → Exact combination supported by both endpoints?.",
+              "Exact combination supported by both endpoints? → Group rate r = Fs for PCM; r = DSD bit rate / 32 for DSD: Yes",
+              "Exact combination supported by both endpoints? → Reject this combination; negotiate a supported configuration: No"
+            ]
+          },
+          {
+            "title": "Packetisation and occupied wire rate",
+            "description": [
+              "Group rate r = Fs for PCM; r = DSD bit rate / 32 for DSD → Choose fixed G: 1 <= G <= floor(1440 / (4*C)).",
+              "Choose fixed G: 1 <= G <= floor(1440 / (4*C)) → Apply the selected packet assembly target; 125 us in the example budget.",
+              "Apply the selected packet assembly target; 125 us in the example budget → Audio payload P = 4*C*G bytes; P <= 1440.",
+              "Audio payload P = 4*C*G bytes; P <= 1440 → One optional VLAN tag?.",
+              "One optional VLAN tag? → Tagged wire occupancy W = 42 + max(42, 12 + P) bytes: Yes",
+              "One optional VLAN tag? → Untagged wire occupancy W = 38 + max(46, 12 + P) bytes: No",
+              "Tagged wire occupancy W = 42 + max(42, 12 + P) bytes → Packet rate = r/G; wire demand = 8*W*r/G bit/s.",
+              "Untagged wire occupancy W = 38 + max(46, 12 + P) bytes → Packet rate = r/G; wire demand = 8*W*r/G bit/s."
+            ],
+            "caption": "Let C be channels and r be groups per second. PCM: r = Fs. DSD: r = bit_rate / 32. 1 ≤ G ≤ floor(1440 / (4 × C)); payload P = 4 × C × G bytes, with P ≤ 1440. The selected packet assembly target is distinct from playback latency. The worked budget uses 125 microseconds. Tagged occupancy W = 42 + max(42, 12 + P) byte-times. Untagged occupancy W = 38 + max(46, 12 + P) byte-times. Packet rate = r / G. Occupied bit rate = 8 × W × r / G. Compare with the 1.000 Gb/s MAC service, not the encoded 1.25 GBd line rate."
+          },
+          {
+            "title": "Capacity policy and receiver resources",
+            "description": [
+              "Packet rate = r/G; wire demand = 8*W*r/G bit/s → Total forward demand fits the selected 1G admission policy?.",
+              "Total forward demand fits the selected 1G admission policy? → Buffer, prefill, timing and clock arrangement supported?: Yes",
+              "Total forward demand fits the selected 1G admission policy? → Reject this combination; negotiate a supported configuration: No",
+              "Buffer, prefill, timing and clock arrangement supported? → OPEN may accept this immutable session context: Yes",
+              "Buffer, prefill, timing and clock arrangement supported? → Reject this combination; negotiate a supported configuration: No"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 5,
+        "title": "Common PCM and native DSD packetisation",
+        "status": "v0.2 explanation",
+        "summary": "One PCM group contains one 32-bit container per channel. One DSD group contains 32 chronological one-bit samples per channel. Both use negotiated channel ordering and a fixed 12-byte o2at header.",
+        "file": "05_pcm_and_dsd_packetisation",
+        "scope": "PCM16 and PCM24 use zero-filled low padding bits inside the two's-complement PCM32 container. DSD32 is a bit container, not a signed sample or DoP word. Big-endian and MSB-first describe payload packing; they do not change IEEE Ethernet physical bit transmission or line coding. The earliest DSD bit is container bit 31. AUDIO always contains negotiated G groups. FINAL_AUDIO contains 1 to G, including a full G, and must agree with END. Empty streams have no audio packet. MAC minimum padding is outside the declared audio group count.",
+        "relationships": [
+          "PCM samples or chronological DSD bits become big-endian 32-bit channel containers, groups, o2at packets and ordinary Ethernet frames.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.2, 5.3, 5.4, 5.6, 5.7, 5.8",
+        "panels": [
+          {
+            "title": "Select the admitted PCM or DSD packing",
+            "description": [
+              "Use the admitted format and channel map → PCM32 or DSD32?.",
+              "PCM32 or DSD32? → Take one signed PCM sample per channel: PCM32",
+              "PCM32 or DSD32? → Take 32 chronological DSD bits per channel: DSD32",
+              "Take one signed PCM sample per channel → Pack big-endian PCM32; left-align 16 or 24 valid bits.",
+              "Pack big-endian PCM32; left-align 16 or 24 valid bits → Append channel words in the negotiated map order."
+            ]
+          },
+          {
+            "title": "Choose regular or final packet size",
+            "description": [
+              "Take 32 chronological DSD bits per channel → Pack big-endian DSD32; earliest sample is bit 31.",
+              "Pack big-endian DSD32; earliest sample is bit 31 → Append channel words in the negotiated map order.",
+              "Append channel words in the negotiated map order → Is this the final non-empty packet?.",
+              "Is this the final non-empty packet? → AUDIO contains exactly G groups: No",
+              "Is this the final non-empty packet? → FINAL_AUDIO contains 1 to G groups, including a full G: Yes"
+            ]
+          },
+          {
+            "title": "AUDIO contains exactly G groups",
+            "description": [
+              "AUDIO contains exactly G groups → Prepend the fixed 12-byte o2at header.",
+              "Prepend the fixed 12-byte o2at header → Build the Ethernet frame; add required padding and FCS.",
+              "FINAL_AUDIO contains 1 to G groups, including a full G → Prepend the fixed 12-byte o2at header.",
+              "Build the Ethernet frame; add required padding and FCS → 1000BASE-X PCS applies 8b/10b at 1.25 GBd.",
+              "1000BASE-X PCS applies 8b/10b at 1.25 GBd → Transmit through the qualified 1G SFP optical link."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 6,
+        "title": "Common audio receive validation and fault containment",
+        "status": "v0.2 explanation",
+        "summary": "Complete-frame integrity and session checks precede FIFO commit. Unrelated traffic is discarded; a confirmed missing packet or invalid data threatening an active stream triggers that stream's protective mute and retirement.",
+        "file": "06_receive_validation",
+        "scope": "This diagram covers AUDIO and FINAL_AUDIO. CONTROL additionally validates the source nonce and transaction semantics. The canonical audio binding is talker MAC, listener MAC, VLAN context and session ID. A corrupt Ethernet frame cannot reliably identify an o2at session, so a bad FCS alone does not immediately abort an arbitrary active stream; a subsequently confirmed gap can do so at its playout deadline. Reordering is bounded, the active window is below 32,768 packets, and frame residence must satisfy the sequence-unwrapping limit. The readiness decision is monitored over time; it faults only when the actual deadline is missed, not merely because a packet has not arrived yet. Output mute must use a safe converter-specific method, especially for DSD.",
+        "relationships": [
+          "Validate a complete Ethernet frame and its admitted audio session before FIFO commit; discard unrelated traffic and protect only an affected active stream.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "5.3, 5.4, 5.5, 5.6, 6.5, 7.1",
+        "panels": [
+          {
+            "title": "Check the complete Ethernet frame",
+            "description": [
+              "Receive a candidate AUDIO or FINAL_AUDIO frame → Whole Ethernet frame passes FCS?.",
+              "Whole Ethernet frame passes FCS? → Discard corrupt frame; count the error: No",
+              "Whole Ethernet frame passes FCS? → Recognised framing and admitted audio session binding?: Yes",
+              "Recognised framing and admitted audio session binding? → Discard foreign, stale or unadmitted traffic: No",
+              "Recognised framing and admitted audio session binding? → Valid implied length, group count and active-session rules?: Yes"
+            ]
+          },
+          {
+            "title": "Distinguish reordering from stale audio",
+            "description": [
+              "Valid implied length, group count and active-session rules? → Safely mute, flush and retire the affected session: No",
+              "Valid implied length, group count and active-session rules? → Expected packet or admissible bounded reordering?: Yes",
+              "Expected packet or admissible bounded reordering? → Stage the complete validated packet in sequence: Yes",
+              "Expected packet or admissible bounded reordering? → Late or duplicate packet?: No",
+              "Late or duplicate packet? → Discard without advancing the source timeline: Yes",
+              "Late or duplicate packet? → Safely mute, flush and retire the affected session: No"
+            ]
+          },
+          {
+            "title": "Commit validated contiguous groups",
+            "description": [
+              "Stage the complete validated packet in sequence → Next expected packet available?.",
+              "Monitor the admitted stream's playout deadline → Its playout deadline reached?.",
+              "Next expected packet available? → Commit only validated, ordered groups to the CDC FIFO: Yes",
+              "Next expected packet available? → Its playout deadline reached?: No"
+            ]
+          },
+          {
+            "title": "Its playout deadline reached?",
+            "description": [
+              "Its playout deadline reached? → Keep bounded data and wait for the missing range: No",
+              "Its playout deadline reached? → Safely mute, flush and retire the affected session: Yes",
+              "Keep bounded data and wait for the missing range → Next expected packet available?.",
+              "Commit only validated, ordered groups to the CDC FIFO → Retire groups under the valid conversion clock."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 7,
+        "title": "Common admitted-session lifecycle",
+        "status": "v0.2 explanation",
+        "summary": "The named receiver phases separate admission, START acknowledgement, prefill, playback and draining. Every restart creates a new session rather than resetting counters inside the old one.",
+        "file": "07_session_lifecycle",
+        "scope": "This is an explanatory phase diagram, not a complete normative event-transition table. The source prose does not fully tabulate state transitions for END arriving before prefill. END acceptance and final-range validation remain independent bookkeeping and must not bypass the prefill or complete-short-stream rule. A short stream starts only when its complete final range is buffered and FINAL_AUDIO plus END agree. An empty stream closes with END total_groups zero and no audio packet. OPEN and ARMED expire after two seconds without valid peer activity; running sessions abort after one second without valid peer traffic, while an audio deadline can act sooner. Loss of clock validity after START requires immediate safe mute and abort. Holdover retains a session only within declared clock and FIFO margins. STATUS does not authorise automatic resumption or a clock-mode change.",
+        "relationships": [
+          "An admitted context moves through preparation, prefill, playback and ordered draining; protection retires the session under safe mute.",
+          "Prefill starts only after START acknowledgement. END receipt does not discard in-flight audio.",
+          "A played FINAL_AUDIO waits for missing END under mute. A drained FIFO at this point is not an underrun.",
+          "Retire the binding and retain reply caches. Restart uses a fresh nonce and newly assigned session ID.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "5.5, 5.6, 6.5, 7.1",
+        "panels": [
+          {
+            "title": "Admit a fresh session",
+            "description": [
+              "INITIAL → IDLE.",
+              "IDLE → OPEN: OPEN accepted with a fresh session binding",
+              "OPEN → OPEN: Clock acquisition or PING",
+              "OPEN → ARMED: START acknowledged with valid clock and initial credit",
+              "OPEN → IDLE: ABORT, inactivity expiry, link loss or reset"
+            ]
+          },
+          {
+            "title": "Acknowledge START before ARMED",
+            "description": [
+              "ARMED → RUNNING: Prefill complete or complete short-stream exception",
+              "ARMED → IDLE: END confirms an empty stream",
+              "ARMED → IDLE: ABORT, inactivity expiry or protection fault",
+              "RUNNING → RUNNING: Valid audio, CREDIT, PING or STATUS",
+              "RUNNING → DRAINING: Ordered final range is being retired",
+              "RUNNING → IDLE: ABORT or protection fault"
+            ]
+          },
+          {
+            "title": "Handle active traffic and ordered finish",
+            "description": [
+              "DRAINING → IDLE: Final range played and END agrees",
+              "DRAINING → IDLE: ABORT or protection fault"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 8,
+        "title": "Common ordered finish and subsequent format change",
+        "status": "v0.2 explanation",
+        "summary": "END accepts the exclusive final group count. The receiver preserves prior in-flight audio, verifies the final range and retires it before a different format can play under a new session.",
+        "file": "08_ordered_finish_and_format_change",
+        "scope": "The compact exchange shows successful completion of a non-empty stream. Short streams may satisfy prefill through complete-final-range agreement; empty streams use END total_groups zero without FINAL_AUDIO. A missing FINAL_AUDIO still follows the loss policy. After a validated FINAL_AUDIO has played, waiting under mute for END is not an underrun. END and ABORT reply caches survive retirement for at least the retry duration plus admitted frame residence. OPEN may report BUSY while the old session drains; a subsequent new attempt uses a new transaction ID, while a retransmission of the identical request keeps its original ID. ABORT is the separate mute, flush and retire path when discarding the old stream is intended. The new session begins audio sequence numbering at zero only after its own successful START acknowledgement.",
+        "relationships": [
+          "END may arrive before or after FINAL_AUDIO, the receiver preserves the agreed final range, then a new format requires a newly admitted session.",
+          "Existing session, preserve preceding in-flight audio",
+          "END acknowledgement accepts the count, it does not confirm drain completion",
+          "New OPEN acceptance waits for old-session retirement",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "5.5, 5.6, 6.5, 7.1",
+        "panels": [
+          {
+            "title": "END arrives before the final packet",
+            "description": [
+              "When END arrives first: Transport → DAC receiver: END with total_groups and matching nonce",
+              "When END arrives first: DAC receiver → Transport: END response accepts and echoes total_groups",
+              "When END arrives first: Transport → DAC receiver: FINAL_AUDIO with 1 to G final groups",
+              "When FINAL_AUDIO arrives first: Transport → DAC receiver: FINAL_AUDIO with 1 to G final groups",
+              "When FINAL_AUDIO arrives first: DAC receiver → DAC receiver: May finish playout, remain safely muted while awaiting END",
+              "When FINAL_AUDIO arrives first: Transport → DAC receiver: END with total_groups and matching nonce"
+            ]
+          },
+          {
+            "title": "Retire the previous session",
+            "description": [
+              "When FINAL_AUDIO arrives first: DAC receiver → Transport: END response accepts and echoes total_groups",
+              "DAC receiver → DAC receiver: Verify the final packet range agrees with END",
+              "DAC receiver → DAC receiver: Play remaining valid groups, mute and retire the old session",
+              "Transport → DAC receiver: OPEN for the new format, with ID 0 and a fresh nonce",
+              "DAC receiver → Transport: On acceptance, return the new ID and complete context",
+              "Transport → DAC receiver: START for the new session"
+            ]
+          },
+          {
+            "title": "Start a fresh stream",
+            "description": [
+              "DAC receiver → DAC receiver: Validate the selected clock arrangement",
+              "DAC receiver → Transport: START acknowledgement and initial credit_state",
+              "Transport → DAC receiver: Audio with sequence 0, within granted credit",
+              "DAC receiver → DAC receiver: Prefill, then play the new format"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 17,
+        "title": "Direct and switched topologies",
+        "status": "v0.2 explanation",
+        "summary": "The consumer baseline uses a direct 1G optical connection. An optional fabric can bridge admitted traffic from 1G ports or 10G aggregation within one Layer-2 domain. Receiver credits reach the appropriate source; PAUSE applies only to an adjacent MAC. Packet-switch qualification does not establish transparent timing-reference transfer.",
+        "file": "17_direct_and_switched_topology",
+        "scope": "The two source paths illustrate alternatives or admitted sessions, not unrestricted simultaneous streams to one receiver. A bridge is not an IP router. Fibre isolation applies to the signal link; clock coax and other cables may provide parallel conductive paths. Switch configuration and mixed-speed burst limits require qualification. Ordinary switch retiming breaks an assumed PHY-derived DAC frequency reference unless a separately qualified clock-aware mechanism exists. A proposed dedicated return-clock path may bypass the data switch. Integrated or split timing-transfer extensions are not yet specified by v0.2.",
+        "relationships": [
+          "A direct 1G optical link and an optional Layer-2 fabric carry audio and end-to-end receiver credits. Optional PAUSE is hop-local. Optical link isolation does not remove other conductive connections.",
+          "Ordinary IP routers do not forward o2at frames",
+          "Packet bridging does not establish timing-reference transfer",
+          "Fibre isolates each signal link; other cables may connect chassis",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.1, 4.2, 5.1, 5.3, 5.6, 6.4, 7.2",
+        "panels": [
+          {
+            "title": "Direct 1G connection",
+            "description": [
+              "o2at source → o2at receiver: 1G optical audio",
+              "o2at receiver → o2at source: End-to-end receiver credits"
+            ],
+            "caption": "The direct full-duplex 1G connection is the mandatory baseline. Forward audio and return controls use separate optical directions."
+          },
+          {
+            "title": "Optional switched audio path",
+            "description": [
+              "1G o2at source → Qualified Ethernet bridge: 1G audio",
+              "Alternative 10G source or aggregation uplink → Qualified Ethernet bridge: Admitted 10G uplink traffic",
+              "Qualified Ethernet bridge → 1G o2at receiver: Admitted 1G egress"
+            ],
+            "caption": "Use either an admitted 1G source or an admitted 10G source/uplink. The receiver egress remains 1G and must be qualified for occupied bandwidth, bursts and delay. An ordinary IP router does not forward these raw Layer 2 frames. Packet bridging does not itself transfer a frequency reference."
+          },
+          {
+            "title": "Receiver credits and hop-local PAUSE",
+            "description": [
+              "1G o2at receiver → Qualified Ethernet bridge: Receiver credits",
+              "Qualified Ethernet bridge → 1G o2at source: Forward credits to the admitted source",
+              "Qualified Ethernet bridge → Alternative 10G source or aggregation uplink: Or to the admitted uplink source",
+              "1G o2at receiver → Qualified Ethernet bridge: Receiver credits"
+            ],
+            "caption": "End-to-end receiver credits follow the admitted path back to its source. They reserve receiver storage and include groups already in flight. Optional Ethernet PAUSE acts only on the adjacent MAC. It is distinct from receiver credits and is not an end-to-end source command. Fibre isolates each optical signal link. Other cables may still join chassis electrically."
+          }
+        ]
+      },
+      {
+        "number": 18,
+        "title": "Switched-path admission",
+        "status": "v0.2 explanation",
+        "summary": "Admission evaluates the actual forwarding policy, every egress budget, queue exposure to bursts, and the control round trip. Receiver credits remain end-to-end, while intermediate queues also need bounded traffic. Qualify the required clock relationship independently of packet admission.",
+        "file": "18_switched_path_admission",
+        "scope": "PCP 6 is an optional scheduling request, not a reservation or a latency guarantee. The direct-link 85% ceiling does not supply a universal switched-path ceiling. This diagram organises engineering checks rather than defining a new admission message exchange. An ordinary packet switch does not preserve an assumed DAC-originated PHY frequency reference. A clock-aware path or dedicated clock route needs its own specification and validation; proposed clock-transfer extensions are outside the present v0.2 definition.",
+        "relationships": [
+          "Forwarding, occupied bandwidth, burst limits and delay must all be qualified for a particular Layer-2 path. PCP is a scheduling request, and receiver credits alone do not protect an intermediate switch queue.",
+          "Optional PCP 6 requests priority; it guarantees no reservation",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "5.3, 5.6, 5.8, 6.5, 7.2",
+        "panels": [
+          {
+            "title": "Document the candidate switched path",
+            "description": [
+              "Proposed format, packet profile and topology → Document port speeds, VLAN and switch configuration.",
+              "Document port speeds, VLAN and switch configuration → EtherType, frame sizes and forwarding policy qualified?.",
+              "EtherType, frame sizes and forwarding policy qualified? → Calculate occupied rate, including other traffic and framing: Yes",
+              "EtherType, frame sizes and forwarding policy qualified? → Reject or revise the proposed configuration: No",
+              "Calculate occupied rate, including other traffic and framing → Each egress fits its admission budget?."
+            ]
+          },
+          {
+            "title": "Bound bursts and queue storage",
+            "description": [
+              "Each egress fits its admission budget? → Bursts bounded for queues and slower egresses?: Yes",
+              "Each egress fits its admission budget? → Reject or revise the proposed configuration: No",
+              "Bursts bounded for queues and slower egresses? → Queueing and control round trip fit receiver margins?: Yes",
+              "Bursts bounded for queues and slower egresses? → Reject or revise the proposed configuration: No",
+              "Queueing and control round trip fit receiver margins? → Required clock relationship separately qualified?: Yes",
+              "Queueing and control round trip fit receiver margins? → Reject or revise the proposed configuration: No"
+            ]
+          },
+          {
+            "title": "Account for in-flight groups",
+            "description": [
+              "Required clock relationship separately qualified? → Receiver grants account for groups already in flight: Yes",
+              "Required clock relationship separately qualified? → Reject or revise the proposed configuration: No",
+              "Receiver grants account for groups already in flight → Measure latency, loss and flow control against declared limits.",
+              "Measure latency, loss and flow control against declared limits → Admit qualified path; source obeys cumulative credits: All declared limits met",
+              "Measure latency, loss and flow control against declared limits → Reject or revise the proposed configuration: Any limit unmet"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 19,
+        "title": "Validated frame commit and clock-domain crossing",
+        "status": "v0.2 explanation",
+        "summary": "The illustrated implementation stages each complete frame, checks FCS and protocol validity, then commits coherent audio groups to a dual-clock FIFO. A qualified conversion-clock subsystem controls group retirement and the converter interface. Pointer transfer, reset release and CDC timing still require review.",
+        "file": "19_clock_domain_crossing",
+        "scope": "Complete-frame staging is one permitted implementation; an atomic rollback design is acceptable only if corrupt groups can never become visible to playback. Rejected foreign traffic does not itself mute an unrelated session. Output protection follows confirmed active-stream faults. No FIFO or FPGA PLL eliminates oscillator phase noise or local coupling.",
+        "relationships": [
+          "Complete received frames pass FCS and protocol checks before atomic commitment to a dual-clock FIFO. The conversion clock drives group retirement independently of packet arrival. Pointer synchronisation and reset constraints require engineering review.",
+          "Metastability analysis, reset release and CDC timing constraints",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "5.6, 6.1, 6.5, 7.1",
+        "panels": [
+          {
+            "title": "Validate complete frames before commitment",
+            "description": [
+              "Ethernet MAC → Complete-frame staging buffer.",
+              "Complete-frame staging buffer → FCS, syntax, length and session valid?.",
+              "FCS, syntax, length and session valid? → Atomic commit of groups and coherent metadata: Yes",
+              "FCS, syntax, length and session valid? → Discard rejected frame and update counters: No"
+            ]
+          },
+          {
+            "title": "Cross the read and write clock domains",
+            "description": [
+              "Retire groups at the negotiated rate → Validated DAC output interface.",
+              "Retire groups at the negotiated rate → Safe mute and session abort: Confirmed active-stream gap or underrun",
+              "Atomic commit of groups and coherent metadata → Dual-clock audio FIFO.",
+              "Dual-clock audio FIFO → Retire groups at the negotiated rate."
+            ]
+          },
+          {
+            "title": "Protect the affected stream",
+            "description": [
+              "Gray-coded pointer transfer through reviewed synchronisers → Dual-clock audio FIFO: Both pointer directions",
+              "Qualified local conversion-clock subsystem → Retire groups at the negotiated rate: Read timing",
+              "Qualified local conversion-clock subsystem → Validated DAC output interface: Conversion timing",
+              "Qualified local conversion-clock subsystem → Safe mute and session abort: Invalid conversion timing"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 20,
+        "title": "Receiver power and RF partitioning",
+        "status": "v0.2 explanation",
+        "summary": "Separate the placement and power-integrity analysis of the optical and digital circuitry from the sensitive clock and analogue paths. Validate the actual module, return-current structure, thermal design and measured coupling. A shared reference-clock coax may electrically reconnect chassis.",
+        "file": "20_receiver_power_and_rf_partitioning",
+        "scope": "This is a conceptual block partition, not an analogue schematic or a prescription to split ground planes, remove safety earth or require separate power supplies. Arrows labelled power identify functional supply paths, not galvanic barriers. Neither 1G operation nor a non-retimed module guarantees a particular analogue result.",
+        "relationships": [
+          "The optical cage and digital circuitry need controlled power and thermal behaviour alongside the clock and analogue circuits. This is a conceptual partition, not a grounding schematic. Reference-clock coax may reconnect chassis electrically.",
+          "Measure rail spectra and analogue output across traffic and temperature",
+          "Review return currents, cage bonding, thermal paths and channel losses",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.2, 5.1, 5.2, 6.3, 7.1",
+        "panels": [
+          {
+            "title": "Conceptual power distribution",
+            "description": [
+              "Supply entry and regulation plan → Local digital regulation and filtering: Power",
+              "Supply entry and regulation plan → Clock and analogue regulation and filtering: Power",
+              "Local digital regulation and filtering → Qualified SFP cage and serial PHY: Power",
+              "Local digital regulation and filtering → MAC, frame validation and audio FIFO: Power",
+              "Clock and analogue regulation and filtering → Conversion-clock subsystem: Power",
+              "Clock and analogue regulation and filtering → DAC reference and analogue output: Power"
+            ],
+            "caption": "Subdued lines represent conceptual power distribution only. They are not signal routes, a grounding schematic or a validated PCB power tree."
+          },
+          {
+            "title": "Optical input and buffered audio",
+            "description": [
+              "Duplex glass fibre: non-conductive audio link → Qualified SFP cage and serial PHY.",
+              "Qualified SFP cage and serial PHY → MAC, frame validation and audio FIFO: Audio data",
+              "MAC, frame validation and audio FIFO → DAC reference and analogue output: Buffered groups"
+            ],
+            "caption": "Audio data crosses the optical boundary, is validated and buffered, then reaches the converter interface. Optical isolation does not isolate local analogue circuits from the receiver’s own electrical noise."
+          },
+          {
+            "title": "Conversion timing and external reference",
+            "description": [
+              "External 10 MHz reference, when selected → Conversion-clock subsystem: Coax may create a conductive chassis path",
+              "Conversion-clock subsystem → DAC reference and analogue output: Conversion timing"
+            ],
+            "caption": "External-reference coax may reconnect chassis electrically through its shield, despite the optical audio-link isolation. This conceptual partition is not a validated PCB layout, grounding plan or circuit schematic. Review return currents, cage bonding, thermal paths and channel losses. Measure rail spectra and analogue output across traffic and temperature."
+          }
+        ]
+      },
+      {
+        "number": 30,
+        "title": "Stereo coherence without separate optical left and right links",
+        "status": "v0.2 explanation",
+        "summary": "Left and right occupy one indexed group in the same framed stream. After validation and buffering, the receiver releases both under a common audio cadence. Separate internal converter lanes do not require separate optical data links.",
+        "file": "30_stereo_group_integrity",
+        "scope": "Discarding unrelated malformed or foreign traffic must not mute an admitted stream. Only a confirmed active-stream condition invokes its protection policy. Common transport scheduling does not establish identical analogue channel delays or automatically align two independent DAC chassis.",
+        "relationships": [
+          "Left and right samples occupy the same indexed audio group in a framed stream. After whole-frame validation and buffering, both are released under a common audio clock. Separate internal channel lanes do not require separate optical data links.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "WP 4.2, WP 5.6-5.7, WP 6.1",
+        "panels": [
+          {
+            "title": "Place left and right in one indexed group",
+            "description": [
+              "Left sample or DSD block → One indexed stereo group.",
+              "One indexed stereo group → Packet contains complete groups in channel-map order.",
+              "Right sample or DSD block → One indexed stereo group.",
+              "Packet contains complete groups in channel-map order → One forward optical data stream.",
+              "One forward optical data stream → Complete frame and session valid?."
+            ]
+          },
+          {
+            "title": "Read complete groups at the DAC cadence",
+            "description": [
+              "Complete frame and session valid? → Discard and count; confirmed active-stream gaps retain their deadline: No",
+              "Complete frame and session valid? → Store complete groups in the audio FIFO: Yes",
+              "Store complete groups in the audio FIFO → Release the next complete group.",
+              "Common DAC audio clock → Release the next complete group: Read cadence",
+              "Common DAC audio clock → Left converter lane: Conversion timing",
+              "Common DAC audio clock → Right converter lane: Conversion timing"
+            ]
+          },
+          {
+            "title": "Release the next complete group",
+            "description": [
+              "Release the next complete group → Left converter lane.",
+              "Release the next complete group → Right converter lane."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Clock and flow control",
+    "lead": "Receiver timing, credits, packet deadlines, reference loss and source-rate cases.",
+    "workflows": [
+      {
+        "number": 9,
+        "title": "Receiver ownership of conversion timing",
+        "status": "v0.2 explanation",
+        "summary": "The optical receive path recovers transport symbols and validates complete frames. An independently engineered audio clock subsystem sets FIFO read timing and conversion cadence. Cumulative credits regulate delivery over the return fibre.",
+        "file": "09_conversion_clock_ownership",
+        "scope": "This is clock ownership, not a claim of zero jitter. Local supply coupling, clock-domain crossings and buffer faults still need validation. A 10 MHz input is mandatory on o2at-reference receivers, optional on o2at-basic, and does not discipline Ethernet or USB signalling clocks. The control arrow represents actual group retirement, not direct sampling of an unsafe cross-domain counter.",
+        "relationships": [
+          "Ethernet clock recovery serves transport and FIFO writes. A separate local audio clock subsystem controls FIFO reads and D/A conversion. Receiver credits regulate source delivery.",
+          "Packet delay changes FIFO occupancy; it is not the conversion-clock reference",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§6.1, §6.2, §6.3, §7.1",
+        "panels": [
+          {
+            "title": "Receive Ethernet symbols and validate frames",
+            "description": [
+              "Audio source → 1G optical Ethernet.",
+              "1G optical Ethernet → SFP optical front end and host SerDes CDR/PCS.",
+              "SFP optical front end and host SerDes CDR/PCS → MAC and complete-frame validation: Recovered symbols and transport timing"
+            ]
+          },
+          {
+            "title": "Read and convert in the audio domain",
+            "description": [
+              "MAC and complete-frame validation → Dual-clock audio FIFO: Accepted audio groups",
+              "MAC and complete-frame validation → Dual-clock audio FIFO: Transport-domain write clock",
+              "Dual-clock audio FIFO → Converter interface and D/A conversion: Audio data",
+              "Dual-clock audio FIFO → Receiver credit control: Actual group retirement"
+            ]
+          },
+          {
+            "title": "Feed actual retirement back to the source",
+            "description": [
+              "Internal audio oscillator → Discrete audio synthesis and local clock selection: Internal mode",
+              "10 MHz input: required on o2at-reference → Discrete audio synthesis and local clock selection: External reference mode"
+            ]
+          },
+          {
+            "title": "Discrete audio synthesis and local clock selection",
+            "description": [
+              "Discrete audio synthesis and local clock selection → Dual-clock audio FIFO: Audio-domain read clock",
+              "Discrete audio synthesis and local clock selection → Converter interface and D/A conversion: Conversion cadence",
+              "Receiver credit control → Audio source: Return fibre: cumulative credits"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 10,
+        "title": "Clock preparation and the START acceptance gate",
+        "status": "v0.2 explanation",
+        "summary": "OPEN may acquire the selected clock, while PING can expose acquisition progress. START succeeds only with valid conversion timing and, in common-reference mode, an established frequency relationship. Audio follows the acknowledgement and respects the initial cumulative grant.",
+        "file": "10_clock_selection_and_start_gate",
+        "scope": "clock_mode declares receiver-paced or established common-reference operation; it does not itself define an internal/external clock-source selection command. The diagram assumes that source selection has been configured through an implementation-defined mechanism. Shared frequency does not establish a shared sample epoch or zero jitter. The short-stream exception to ordinary prefill is omitted: complete final audio plus matching END can permit earlier playout.",
+        "relationships": [
+          "OPEN can prepare a selected clock. START requires valid conversion timing and, for common-reference mode, an established frequency relationship. Audio waits for START acknowledgement and playout waits for prefill.",
+          "Internal or external clock selection is distinct from clock_mode",
+          "Reference-tier ACK also reports clock_status",
+          "A 10 MHz input is mandatory on the reference tier, internal operation remains supported",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§5.5, §5.6, §6.2, §6.3",
+        "panels": [
+          {
+            "title": "Prepare the selected clock",
+            "description": [
+              "Source → Receiver control: OPEN with requested format and clock_mode",
+              "Receiver control → Audio clock subsystem: Prepare the selected internal or 10 MHz path",
+              "Receiver control → Source: Accepted context, reference tier includes clock_status",
+              "When Acquisition is incomplete: Source → Receiver control: PING for the admitted session",
+              "When Acquisition is incomplete: Receiver control → Audio clock subsystem: Read acquisition and validity state",
+              "When Acquisition is incomplete: Audio clock subsystem → Receiver control: Current clock state"
+            ]
+          },
+          {
+            "title": "Check the START gate",
+            "description": [
+              "When Acquisition is incomplete: Receiver control → Source: PING response with reference-tier clock_status",
+              "Source → Receiver control: START for the admitted context",
+              "Receiver control → Audio clock subsystem: Check conversion-clock validity",
+              "Audio clock subsystem → Receiver control: Current validity result",
+              "When Invalid clock or required common-reference relationship absent: Receiver control → Source: START fails, no audio authorised",
+              "When Valid clock and required relationship established: Receiver control → Source: START ACK with initial credit_state"
+            ]
+          },
+          {
+            "title": "Prefill before playout",
+            "description": [
+              "When Valid clock and required relationship established: Source → Receiver control: AUDIO within the cumulative grant",
+              "When Valid clock and required relationship established: Receiver control → Receiver control: Begin playout after agreed prefill"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 11,
+        "title": "Finite holdover and local protection after reference loss",
+        "status": "v0.2 explanation",
+        "summary": "A reference failure can enter holdover only while conversion timing remains valid and the declared time and FIFO limits remain satisfied. Otherwise the receiver mutes and aborts locally. STATUS is best effort and never delays protection; recovery after abort uses a new session.",
+        "file": "11_reference_loss_and_holdover",
+        "scope": "The source requires controlled clock transitions but does not specify a complete same-session relock state machine after a reference returns. This diagram deliberately covers bounded holdover and fault restart, without inventing automatic relock or a live clock-mode switch. Exact validity thresholds and holdover drift limits require a documented, measured clock implementation.",
+        "relationships": [
+          "Reference loss may retain a session only while the conversion clock stays valid and declared holdover and FIFO margins remain adequate. Failure causes immediate local mute and abort without waiting for STATUS delivery.",
+          "STATUS delivery never delays local protection or authorises automatic resumption",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§5.5, §5.6, §6.3, §6.5, §6.6",
+        "panels": [
+          {
+            "title": "Detect reference loss during playback",
+            "description": [
+              "Active session with an externally disciplined audio clock → Reference absent or out of range.",
+              "Reference absent or out of range → Conversion clock still valid?.",
+              "Conversion clock still valid? → Declared holdover time and FIFO margins permit continuation?: Yes",
+              "Conversion clock still valid? → Immediate local safe mute and session abort: No",
+              "Declared holdover time and FIFO margins permit continuation? → Retain session in finite holdover: Yes",
+              "Declared holdover time and FIFO margins permit continuation? → Immediate local safe mute and session abort: No"
+            ]
+          },
+          {
+            "title": "Monitor continued holdover",
+            "description": [
+              "Retain session in finite holdover → Monitor validity, elapsed holdover and FIFO margin.",
+              "Retain session in finite holdover → Best-effort STATUS on state change while transport works.",
+              "Monitor validity, elapsed holdover and FIFO margin → Conversion clock still valid?.",
+              "Immediate local safe mute and session abort → Best-effort STATUS on state change while transport works.",
+              "Immediate local safe mute and session abort → Retire the old session."
+            ]
+          },
+          {
+            "title": "Start with a fresh session binding",
+            "description": [
+              "Retire the old session → Validate a clock through a controlled restart.",
+              "Validate a clock through a controlled restart → New nonce and session ID; repeat the START clock gate."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 12,
+        "title": "Three source rate-control cases",
+        "status": "v0.2 explanation",
+        "summary": "Receiver credits regulate link delivery in every admitted mode. They can pace an elastic producer, but an independent fixed-rate live source needs a real clock relationship or explicitly selected conversion. A finite FIFO cannot absorb sustained rate mismatch indefinitely.",
+        "file": "12_source_rate_control_cases",
+        "scope": "The conversion branch identifies a possible system remedy, not a rate-conversion algorithm or profile implemented by v0.2. Shared-reference operation still needs bounded burst and FIFO accounting, and shared frequency does not define the sample epoch. IEEE 802.3x PAUSE is supplementary adjacent-link control, not an end-to-end producer-rate servo.",
+        "relationships": [
+          "Elastic sources follow receiver demand, coherent live sources still obey cumulative credits, and an independent unpausable source needs real clock control, explicit rate conversion or rejection of transparent operation.",
+          "PAUSE regulates the adjacent MAC; it cannot stop an independent producer clock",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§5.6, §6.4, §6.5",
+        "panels": [
+          {
+            "title": "Identify whether production can follow demand",
+            "description": [
+              "Identify the real sample-production clock → Can production follow receiver demand?.",
+              "Can production follow receiver demand? → Elastic stored or generated playback: Yes",
+              "Can production follow receiver demand? → Actual source and DAC clocks share an established coherent reference?: No"
+            ]
+          },
+          {
+            "title": "Check for a coherent source reference",
+            "description": [
+              "Elastic stored or generated playback → Obey cumulative receiver credits.",
+              "Obey cumulative receiver credits → Bound upstream storage and verify FIFO occupancy.",
+              "Actual source and DAC clocks share an established coherent reference? → Verify audio frequency plans and relative drift: Yes",
+              "Actual source and DAC clocks share an established coherent reference? → Independent unpausable live source: No"
+            ]
+          },
+          {
+            "title": "Bound an independent live source",
+            "description": [
+              "Verify audio frequency plans and relative drift → Obey cumulative receiver credits.",
+              "Independent unpausable live source → Finite buffer margin erodes under sustained rate mismatch.",
+              "Finite buffer margin erodes under sustained rate mismatch → Which explicit remedy is available?."
+            ]
+          },
+          {
+            "title": "Obey credits after clock establishment",
+            "description": [
+              "Which explicit remedy is available? → Establish a real clock relationship before admission: Control the real clock",
+              "Which explicit remedy is available? → Separately specified and selected rate-conversion path: Explicit conversion",
+              "Which explicit remedy is available? → Reject transparent operation: Neither",
+              "Establish a real clock relationship before admission → Obey cumulative receiver credits."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Cumulative receiver credits and actual consumption",
+        "status": "v0.2 explanation",
+        "summary": "The source may send only when sent_end_group + packet_groups <= grant_end_group. The receiver honours already granted space, including groups in flight, and updates consumed_groups from actual audio-side retirement. Grants cannot be retracted; repeated and older notifications do not create extra credit.",
+        "file": "13_cumulative_credit_flow",
+        "scope": "The diagram abstracts control/session validation and the clock gate, which must already have passed. It does not prescribe a new numerical grant formula. Credit accounting must include validated storage, current occupancy and outstanding data; the latest cumulative grant is repeated within the negotiated interval. Clock-domain transfer of retirement counters needs a coherent implementation.",
+        "relationships": [
+          "A source sends only within an exclusive cumulative grant. The receiver reserves storage for in-flight data and advances consumption only as the audio side retires groups. Repeated or stale grants add no extra credit.",
+          "Send only when sent_end_group + packet_groups <= grant_end_group",
+          "Retirement starts after agreed prefill or the complete-short-stream exception",
+          "Grant values are exclusive cumulative limits, not per-message allowances",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§5.5, §5.6, §6.5",
+        "panels": [
+          {
+            "title": "Receive the initial cumulative grant",
+            "description": [
+              "Source → Receiver and FIFO accounting: START for a new admitted session",
+              "Receiver and FIFO accounting → Source: ACK with grant_end_group and consumed_groups = 0",
+              "Source → Source: Initialise sent_end_group = 0",
+              "When While the session remains active / Next packet fits the current grant: Source → Receiver and FIFO accounting: AUDIO for the next group range",
+              "When While the session remains active / Next packet fits the current grant: Source → Source: Advance sent_end_group for newly sent groups",
+              "When While the session remains active / Next packet fits the current grant: Receiver and FIFO accounting → Receiver and FIFO accounting: Validate the complete frame before FIFO commitment"
+            ]
+          },
+          {
+            "title": "Retire groups and account for storage",
+            "description": [
+              "When While the session remains active / Next packet fits the current grant: Receiver and FIFO accounting → Audio-domain playout: Supply buffered groups at local audio cadence",
+              "When While the session remains active / Next packet fits the current grant: Audio-domain playout → Receiver and FIFO accounting: Actual retirement advances consumed_groups",
+              "When While the session remains active / Next packet fits the current grant: Receiver and FIFO accounting → Receiver and FIFO accounting: Honour reserved storage, including audio in flight",
+              "When While the session remains active / Next packet fits the current grant: Receiver and FIFO accounting → Source: CREDIT with a non-decreasing cumulative grant",
+              "When While the session remains active / Grant is exhausted: Source → Source: Hold new AUDIO, retain only bounded upstream data",
+              "When While the session remains active: Receiver and FIFO accounting → Source: Repeat latest credit_state within the agreed interval"
+            ]
+          },
+          {
+            "title": "Hold when grant is exhausted",
+            "description": [
+              "When While the session remains active: Source → Source: Ignore older grants, repeated grants add no credit"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 14,
+        "title": "A packet gap retains its original playout deadline",
+        "status": "v0.2 explanation",
+        "summary": "A later packet can wait in a qualified bounded reorder buffer while an earlier range is missing. If that range misses its original playout deadline, the basic profile safely mutes and aborts. Duplicate and late audio is discarded without replaying samples or closing the timing gap.",
+        "file": "14_packet_gap_and_playout_deadline",
+        "scope": "Reordering support is optional and must fit the admitted window. The successful branch represents delayed delivery, not mandatory audio retransmission. Concealment would need a future explicitly negotiated policy. Safe DSD protection means converter mute or a validated idle/transition sequence, not blindly substituting all-zero bits.",
+        "relationships": [
+          "An optional bounded reorder buffer may hold an early later packet. If the missing range is still absent at its playout deadline, the basic profile mutes and aborts. Late and duplicate audio is discarded without compressing time.",
+          "An optional qualified reorder buffer is illustrated",
+          "No timeline compression or implicit concealment",
+          "The basic profile does not require retransmission of late audio",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§5.6, §6.5, §7.1",
+        "panels": [
+          {
+            "title": "Receive an audio range and detect a gap",
+            "description": [
+              "Source and admitted path → Receiver validation and reorder buffer: AUDIO N",
+              "Receiver validation and reorder buffer → Audio-domain playout: Validated range N",
+              "Source and admitted path → Receiver validation and reorder buffer: AUDIO N+1 is delayed or discarded",
+              "Source and admitted path → Receiver validation and reorder buffer: AUDIO N+2 arrives early",
+              "Receiver validation and reorder buffer → Receiver validation and reorder buffer: Detect the gap, retain N+2 within the bounded reorder window",
+              "When Missing range arrives before its original deadline: Source and admitted path → Receiver validation and reorder buffer: Delayed AUDIO N+1"
+            ]
+          },
+          {
+            "title": "Release a gap repaired before its deadline",
+            "description": [
+              "When Missing range arrives before its original deadline: Receiver validation and reorder buffer → Receiver validation and reorder buffer: Validate and release contiguous ranges in order",
+              "When Missing range arrives before its original deadline: Receiver validation and reorder buffer → Audio-domain playout: N+1 then N+2 on the original timeline",
+              "When Missing range is absent at its playout deadline: Audio-domain playout → Receiver validation and reorder buffer: Expected range is due",
+              "When Missing range is absent at its playout deadline: Receiver validation and reorder buffer → Audio-domain playout: Immediate safe mute",
+              "When Missing range is absent at its playout deadline: Receiver validation and reorder buffer → Receiver validation and reorder buffer: Abort and retire the session",
+              "When Duplicate or late audio is subsequently observed: Source and admitted path → Receiver validation and reorder buffer: Previously seen or late AUDIO"
+            ]
+          },
+          {
+            "title": "Discard duplicate or late audio",
+            "description": [
+              "When Duplicate or late audio is subsequently observed: Receiver validation and reorder buffer → Receiver validation and reorder buffer: Discard without replay or credit reset"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Interfaces, operations and review",
+    "lead": "Possible bridges, diagnostics, validation, interoperability and contribution processes.",
+    "workflows": [
+      {
+        "number": 15,
+        "title": "Proposed asynchronous USB audio to o2at feedback bridge",
+        "status": "Proposed workflow",
+        "summary": "A proposed bridge compares downstream cumulative group consumption with its observed USB microframe count, filters bounded reporting variation and regulates source-buffer occupancy. Feedback changes the host's average sample delivery while the receiver retains conversion-clock authority.",
+        "file": "15_usb_audio_feedback_bridge",
+        "scope": "This is a proposed bridge, not a documented internal schematic of the N30SA, existing LAiV µDDC or Harmony DAC. The µDDC relationship between external reference and USB feedback remains undocumented in the reviewed public specifications. PCM and vendor-specific native DSD require explicit USB-unit mappings, endpoint/driver qualification and loop-stability tests. O²AT capacity does not prove that USB ingress or the DAC egress supports the same extreme formats.",
+        "relationships": [
+          "A proposed bridge estimates downstream group consumption against observed USB microframes and regulates its source buffer. Feedback changes the host's average audio delivery, not the USB bus clock or the DAC conversion reference.",
+          "Proposed bridge architecture, not a disclosed internal design of the existing N30SA, µDDC or Harmony",
+          "Feedback does not discipline the host USB signalling clock",
+          "Packet interarrival timing is not the conversion-clock reference",
+          "PCM and native DSD need explicit, format-specific unit mappings",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§5.5, §5.6, §6.1, §6.4, §7.3, §7.4",
+        "panels": [
+          {
+            "title": "Receive USB audio into the source bridge",
+            "description": [
+              "When During an admitted session: USB audio host → Proposed UAC2/o2at bridge: USB SOF and microframe timing",
+              "When During an admitted session: USB audio host → Proposed UAC2/o2at bridge: Isochronous audio packets",
+              "When During an admitted session: Proposed UAC2/o2at bridge → Proposed UAC2/o2at bridge: Buffer audio and map USB sample units to o2at groups",
+              "When During an admitted session: O²AT receiver → Proposed UAC2/o2at bridge: credit_state with grant_end_group and consumed_groups",
+              "When During an admitted session: Proposed UAC2/o2at bridge → Proposed UAC2/o2at bridge: Check the cumulative send limit",
+              "When During an admitted session: Proposed UAC2/o2at bridge → O²AT receiver: AUDIO within the grant"
+            ]
+          },
+          {
+            "title": "Retire groups at the DAC cadence",
+            "description": [
+              "When During an admitted session: O²AT receiver → Audio-domain playout: Fully validated audio groups",
+              "When During an admitted session: Audio-domain playout → Audio-domain playout: Retire groups under the local audio clock",
+              "When During an admitted session: Audio-domain playout → O²AT receiver: Update actual consumed_groups",
+              "When During an admitted session: O²AT receiver → Proposed UAC2/o2at bridge: Latest cumulative credit_state",
+              "When During an admitted session: Proposed UAC2/o2at bridge → Proposed UAC2/o2at bridge: Estimate consumption over observed USB microframes",
+              "When During an admitted session: Proposed UAC2/o2at bridge → Proposed UAC2/o2at bridge: Filter bounded report delay and regulate source-buffer occupancy"
+            ]
+          },
+          {
+            "title": "Return USB audio feedback",
+            "description": [
+              "When During an admitted session: Proposed UAC2/o2at bridge → USB audio host: Asynchronous audio feedback in advertised USB units",
+              "When During an admitted session: USB audio host → USB audio host: Adjust average audio samples delivered per USB interval"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 16,
+        "title": "Admission decision for a proposed legacy PCM input bridge",
+        "status": "Proposed workflow",
+        "summary": "Legacy live inputs continue at their originating device's rate and cannot consume o2at credits. A proposed bridge must qualify framing and channel order, then establish a real coherent audio-clock relationship or use an explicitly selected conversion path before normal O²AT admission.",
+        "file": "16_legacy_input_clock_decision",
+        "scope": "This is a conditional design decision, not an implemented ADAT, S/MUX or source-clock-tracking profile. The PCM scope does not add an opaque compressed-audio transport. A future tracking profile needs its own estimator, servo and jitter-transfer specification; it must not connect the recovered optical serial clock directly to D/A conversion. Buffering and PAUSE alone cannot stabilise an independent unpausable source.",
+        "relationships": [
+          "A legacy live source has no o2at credit interface. A transparent bridge needs a qualified framing path and a real coherent clock relationship. Otherwise an explicit separate rate-conversion path or rejection is required; future ADAT and source-clock tracking remain conditional.",
+          "Finite buffering and PAUSE cannot stop the original live stream",
+          "Future ADAT needs a bridge and channel map; source-clock tracking needs a specified estimator, servo and jitter transfer",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "§4.3, §5.6, §6.4, §6.5",
+        "panels": [
+          {
+            "title": "Qualify the legacy input framing",
+            "description": [
+              "Proposed legacy PCM bridge: S/P-DIF or future ADAT → Supported framing and channel map qualified?.",
+              "Supported framing and channel map qualified? → Reject the unsupported input or profile: No",
+              "Supported framing and channel map qualified? → Can the actual live-source clock be coherent with the receiver?: Yes"
+            ]
+          },
+          {
+            "title": "Admit a coherent source",
+            "description": [
+              "Can the actual live-source clock be coherent with the receiver? → Establish and verify the real audio-frequency relationship: Yes",
+              "Can the actual live-source clock be coherent with the receiver? → Explicit rate-conversion path selected and qualified?: No",
+              "Establish and verify the real audio-frequency relationship → Apply o2at format, capacity and cumulative-credit admission."
+            ]
+          },
+          {
+            "title": "Admit the qualified conversion path",
+            "description": [
+              "Explicit rate-conversion path selected and qualified? → Use that separately specified conversion path: Yes",
+              "Explicit rate-conversion path selected and qualified? → Reject transparent operation: No",
+              "Use that separately specified conversion path → Apply o2at format, capacity and cumulative-credit admission."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 21,
+        "title": "Link, session and clock diagnostics",
+        "status": "v0.2 explanation",
+        "summary": "A physical link, an admitted audio session and valid conversion timing are separate states. Present all three clearly, show only verified format capabilities, and expose counters and the qualified latency configuration when diagnosing a fault.",
+        "file": "21_user_diagnostics",
+        "scope": "Display updates and best-effort STATUS delivery must never delay local safe mute or abort. Declared holdover is valid only within its clock and FIFO bounds. Diagnostic access may be local or optional; a management application is not required for basic direct playback.",
+        "relationships": [
+          "The user interface reports physical link, admitted session and conversion-clock state separately. Local output protection acts independently of status delivery. Engineering counters explain faults without hiding an unsupported format behind a link indicator.",
+          "Local protection does not wait for status delivery",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "5.1, 5.6, 6.5, 8",
+        "panels": [
+          {
+            "title": "Report separate link, session and clock states",
+            "description": [
+              "o2at device status → Link: module, loss of signal, speed and duplex.",
+              "o2at device status → Session: capabilities, accepted format and current state.",
+              "o2at device status → Clock: internal, locked, declared holdover or invalid.",
+              "Link: module, loss of signal, speed and duplex → Physical fault: identify the optical or link problem: On fault",
+              "Link: module, loss of signal, speed and duplex → Present distinct link, session and clock outcomes."
+            ]
+          },
+          {
+            "title": "Explain failed session admission",
+            "description": [
+              "Session: capabilities, accepted format and current state → Unsupported mode: refuse admission and explain why: On failed admission",
+              "Session: capabilities, accepted format and current state → Present distinct link, session and clock outcomes.",
+              "Clock: internal, locked, declared holdover or invalid → Invalid timing or exhausted safe holdover: mute and abort: On unsafe timing",
+              "Clock: internal, locked, declared holdover or invalid → Present distinct link, session and clock outcomes."
+            ]
+          },
+          {
+            "title": "Present verified operational details",
+            "description": [
+              "Expose FCS, sequence, syntax, FIFO and restart counters → Present distinct link, session and clock outcomes.",
+              "Present distinct link, session and clock outcomes → Show verified PCM rate, DSD family and channel count.",
+              "Present distinct link, session and clock outcomes → Show packet deadline, FIFO target and qualified topology."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 22,
+        "title": "Proposed prototype validation workflow",
+        "status": "Proposed workflow",
+        "summary": "Editorial workflow recommendation, not a normative protocol message sequence. Establish test vectors and acceptance criteria, implement the path, measure it, inject faults and publish reproducible evidence with its limitations.",
+        "file": "22_prototype_validation_workflow",
+        "scope": "The order is a recommended project workflow, not an additional conformance requirement. It makes no claim that a working O²AT prototype, independent peer review or completed performance measurements exist. Extreme-rate transport tests do not establish that an existing USB source or DAC supports those rates.",
+        "relationships": [
+          "This editorial workflow organises the draft validation programme. It is not a normative protocol message sequence and does not claim that a working prototype or completed measurements already exist.",
+          "Editorial workflow recommendation: prototype validation",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "7.2, 7.3, 9.2, 9.4",
+        "panels": [
+          {
+            "title": "Define the test scope and deterministic vectors",
+            "description": [
+              "Freeze draft version, test scope and acceptance criteria → Publish exact PCM, DSD and protocol test vectors.",
+              "Publish exact PCM, DSD and protocol test vectors → Exercise control, credits and fault handling in simulation.",
+              "Exercise control, credits and fault handling in simulation → Implement a native generator and receiver path.",
+              "Implement a native generator and receiver path → Qualify optics, temperature, loss and sustained traffic."
+            ]
+          },
+          {
+            "title": "Qualify optics and conversion timing",
+            "description": [
+              "Qualify optics, temperature, loss and sustained traffic → Measure both clock families, FIFO behaviour and conversion timing.",
+              "Measure both clock families, FIFO behaviour and conversion timing → Inject corruption, gaps, stale frames and reference loss.",
+              "Inject corruption, gaps, stale frames and reference loss → Test independent sources and receivers.",
+              "Test independent sources and receivers → Evidence meets the declared acceptance criteria?."
+            ]
+          },
+          {
+            "title": "Review evidence and correct defects",
+            "description": [
+              "Evidence meets the declared acceptance criteria? → Record defects and rerun affected tests after correction: No",
+              "Evidence meets the declared acceptance criteria? → Publish reproducible builds, traces, results and limits: Yes",
+              "Record defects and rerun affected tests after correction → Exercise control, credits and fault handling in simulation."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 23,
+        "title": "Proposed interoperability and release gates",
+        "status": "Proposed workflow",
+        "summary": "Editorial workflow recommendation, not a normative protocol message sequence. The proposed programme requires independent interoperability evidence, qualified baseline optics and resolved output-safety failures. Fabric claims require a documented switched configuration, and public commercial deployment needs a proper protocol identifier. Any proposed clock-transfer extension also needs an explicit timing specification and independent path qualification.",
+        "file": "23_interoperability_release_gates",
+        "scope": "The two-source and two-receiver criterion follows the measurable validation programme in section 9.2. EtherType 0x88B5 remains experimental. Passing these project gates does not confer external standards approval, legal clearance or manufacturer endorsement, and the governance process remains proposed. The conditional clock-transfer gate is an editorial extension of the release programme, not a requirement already defined in v0.2. Packet interoperability alone does not establish timing-reference continuity through switches, and a dedicated clock path may bypass them.",
+        "relationships": [
+          "This editorial release workflow derives from the draft validation and governance programme. Independent interoperability, qualified optics, safe failure behaviour and a production identifier are evidence gates, not claims of existing certification or endorsement.",
+          "Editorial workflow recommendation: release gates",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "5.3, 9.2, 9.3, 9.4",
+        "panels": [
+          {
+            "title": "Freeze definitions and require independent endpoints",
+            "description": [
+              "Freeze packet and control definitions for review → Two independent sources and two receivers interoperate?.",
+              "Two independent sources and two receivers interoperate? → Baseline optical parts qualified?: Yes",
+              "Two independent sources and two receivers interoperate? → Remain an engineering draft and record missing evidence: No",
+              "Baseline optical parts qualified? → No unresolved safety-of-output failures?: Yes",
+              "Baseline optical parts qualified? → Remain an engineering draft and record missing evidence: No"
+            ]
+          },
+          {
+            "title": "Review a proposed clock-transfer claim",
+            "description": [
+              "No unresolved safety-of-output failures? → Fabric capability claimed?: Yes",
+              "No unresolved safety-of-output failures? → Remain an engineering draft and record missing evidence: No",
+              "Fabric capability claimed? → Documented switch configuration validated?: Yes",
+              "Fabric capability claimed? → Proposed clock-transfer extension claimed?: No",
+              "Documented switch configuration validated? → Proposed clock-transfer extension claimed?: Yes",
+              "Documented switch configuration validated? → Remain an engineering draft and record missing evidence: No"
+            ]
+          },
+          {
+            "title": "Proposed clock-transfer extension claimed?",
+            "description": [
+              "Proposed clock-transfer extension claimed? → Reference transfer specified and independently qualified?: Yes",
+              "Proposed clock-transfer extension claimed? → Production protocol identifier available?: No",
+              "Reference transfer specified and independently qualified? → Production protocol identifier available?: Yes",
+              "Reference transfer specified and independently qualified? → Remain an engineering draft and record missing evidence: No",
+              "Production protocol identifier available? → Publish versioned release, conformance scope and evidence: Yes",
+              "Production protocol identifier available? → Controlled experimental evaluation only: No"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 24,
+        "title": "Proposed contribution and change control",
+        "status": "Proposed workflow",
+        "summary": "Editorial workflow recommendation, not a normative protocol message sequence. Contributions identify the affected draft and evidence, receive compatibility and licence review, and lead to a recorded decision. Accepted changes update the relevant specification, registry, tests and release history.",
+        "file": "24_contribution_and_change_control",
+        "scope": "The submission fields and review ordering are website governance recommendations derived from the paper, not adopted policy or evidence that a formal governing organisation exists. Proposed open licences and third-party obligations must remain distinct; no licence is presented as patent clearance or certification.",
+        "relationships": [
+          "This editorial governance recommendation records evidence, compatibility review and public decisions. It is not a normative wire-protocol sequence or a claim that a governing organisation or adopted licence policy already exists.",
+          "Editorial workflow recommendation: contribution review",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "4.2, 9.3, 9.4",
+        "panels": [
+          {
+            "title": "Record the proposed change and reproduce it",
+            "description": [
+              "Submit version, section, evidence and proposed change → Check scope, duplication and reproducibility.",
+              "Check scope, duplication and reproducibility → Normative behaviour or capability affected?.",
+              "Normative behaviour or capability affected? → Trace editorial corrections to the source: No",
+              "Normative behaviour or capability affected? → Assess wire version, negotiation and compatibility: Yes"
+            ]
+          },
+          {
+            "title": "Review evidence and proposed licences",
+            "description": [
+              "Trace editorial corrections to the source → Public engineering review with relevant test evidence.",
+              "Public engineering review with relevant test evidence → Check proposed licences and third-party obligations.",
+              "Assess wire version, negotiation and compatibility → Public engineering review with relevant test evidence."
+            ]
+          },
+          {
+            "title": "Publish the version and retain history",
+            "description": [
+              "Check proposed licences and third-party obligations → Accept the change?.",
+              "Accept the change? → Update specification, registry and conformance vectors as affected: Yes",
+              "Accept the change? → Record rationale and request missing evidence: Further evidence needed",
+              "Accept the change? → Retain previous releases and public decision history: Reject with public rationale"
+            ]
+          },
+          {
+            "title": "Record rationale and request missing evidence",
+            "description": [
+              "Record rationale and request missing evidence → Public engineering review with relevant test evidence.",
+              "Update specification, registry and conformance vectors as affected → Publish versioned changes and errata with the decision.",
+              "Publish versioned changes and errata with the decision → Retain previous releases and public decision history."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Proposed timing extensions and clock hub",
+    "lead": "Future Type 1 and Type 2 timing concepts, plus a proposed clock-hub role. These are not adopted v0.2 wire requirements.",
+    "workflows": [
+      {
+        "number": 25,
+        "title": "Type 1: integrated audio and forward frequency reference",
+        "status": "Proposed extension",
+        "summary": "Proposed Type 1: the transport's audio master has a defined relationship to the continuous forward optical line. The DAC disciplines a local audio oscillator from the recovered reference, then reads the FIFO and performs conversion with that local clock. The ordinary return control path remains present.",
+        "file": "25_type1_integrated_forward_reference",
+        "scope": "One pipe here means one logical duplex connection, not a claim that all traffic travels in one physical fibre. This frequency-transfer mechanism is not defined by v0.2. Directly connecting a raw CDR output to the converter is not proposed. Clock ratios, noise transfer, holdover and capability signalling require specification and qualification. The nominal Ethernet rate remains fixed; a sample-rate change alters the declared synthesis/divider relationship, not the Ethernet link speed.",
+        "relationships": [
+          "A source master clock governs audio production and a qualified Ethernet transmit reference. The DAC recovers the line frequency, disciplines its local audio oscillator, and converts buffered audio. Return Ethernet control remains present.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Proposed extension, WP 6.1-6.3, E01",
+        "panels": [
+          {
+            "title": "Separate source audio and line-clock generation",
+            "description": [
+              "Source audio master → Transport FPGA: stereo production: Audio cadence",
+              "Source audio master → Qualified Ethernet clock generator: Defined frequency ratio",
+              "Transport FPGA: stereo production → FPGA MAC, PHY and 1G SFP.",
+              "FPGA MAC, PHY and 1G SFP → SFP and host SerDes CDR / PCS: Forward fibre: stereo data and line reference"
+            ]
+          },
+          {
+            "title": "Validate and buffer at the DAC",
+            "description": [
+              "Qualified Ethernet clock generator → FPGA MAC, PHY and 1G SFP: Transmit timing",
+              "SFP and host SerDes CDR / PCS → DAC FPGA: frame validation.",
+              "SFP and host SerDes CDR / PCS → Qualified local oscillator discipline: Recovered frequency"
+            ]
+          },
+          {
+            "title": "Convert buffered audio and return credits",
+            "description": [
+              "DAC FPGA: frame validation → Audio FIFO.",
+              "Qualified local oscillator discipline → Stereo D/A conversion: Local conversion clock",
+              "Qualified local oscillator discipline → Audio FIFO: FIFO read cadence"
+            ]
+          },
+          {
+            "title": "Audio FIFO",
+            "description": [
+              "Audio FIFO → Stereo D/A conversion.",
+              "Audio FIFO → Receiver credit accounting.",
+              "Receiver credit accounting → FPGA MAC, PHY and 1G SFP: Return fibre: Ethernet control"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 26,
+        "title": "Type 2: DAC-master timing returned to the transport",
+        "status": "Proposed extension",
+        "summary": "Proposed Type 2: the DAC clock governs local FIFO reads and conversion, and sends a reference upstream. The transport follows that reference for audio production and sends both stereo channels together within the receiver's cumulative credit grant.",
+        "file": "26_type2_dac_master_concept",
+        "scope": "This is a logical architecture. The dotted control arrow does not imply a third physical fibre: its carriage must be defined by the chosen implementation, as illustrated in diagrams 27 and 28. Frequency coherence does not establish a shared sample epoch, eliminate all jitter or remove finite-buffer protection. No new wire-profile identifier is allocated here.",
+        "relationships": [
+          "The DAC clock directly governs conversion and originates an upstream optical timing reference. The transport follows that reference for audio production, sends both stereo channels together, and still obeys receiver credits.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Proposed extension, WP 5.6, WP 6.1-6.5",
+        "panels": [
+          {
+            "title": "Let the DAC originate conversion timing",
+            "description": [
+              "DAC audio master → Stereo D/A conversion: Conversion cadence",
+              "DAC audio master → Optical timing transmitter: Defined ratio",
+              "DAC audio master → Audio FIFO: FIFO read cadence",
+              "DAC FPGA: data validation → Audio FIFO.",
+              "Audio FIFO → Stereo D/A conversion.",
+              "Audio FIFO → Buffer and credit accounting."
+            ]
+          },
+          {
+            "title": "Deliver stereo audio to receiver validation",
+            "description": [
+              "Optical timing receiver → Qualified reference recovery and discipline.",
+              "Qualified reference recovery and discipline → Transport FPGA: stereo production: Audio production cadence",
+              "Transport FPGA: stereo production → Packetiser and optical data transmitter.",
+              "Packetiser and optical data transmitter → DAC FPGA: data validation: Pipe 1: left and right together",
+              "Optical timing transmitter → Optical timing receiver: Pipe 2: DAC-originated timing"
+            ]
+          },
+          {
+            "title": "Buffer and credit accounting",
+            "description": [
+              "Buffer and credit accounting → Packetiser and optical data transmitter: CREDIT and STATUS on specified return carriage"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 27,
+        "title": "Type 2 candidate A: frequency transfer over the reverse Ethernet line",
+        "status": "Proposed extension",
+        "summary": "Candidate A retains valid 1000BASE-X signalling in both directions. The DAC's reverse transmitter follows a qualified frequency relationship to its audio clock. The transport extracts the continuous line reference before any elasticity that would replace it with a local clock, cleans it and disciplines audio production. Reverse control frames continue normally.",
+        "file": "27_type2_duplex_ethernet_frequency_candidate",
+        "scope": "The reverse fibre is not an unmodulated raw-clock wire: it carries an encoded Ethernet line with control traffic and idle symbols, and clock recovery remains necessary. Preserve Ethernet tolerances, auto-negotiation and link fault behaviour. Use a direct path or separately qualified frequency-aware topology. This diagram does not assert SyncE compliance, a completed clock plan or a measured implementation. Never feed the forward recovered reference back into the DAC master loop. The nominal Ethernet rate remains fixed; a sample-rate change alters the declared synthesis/divider relationship, not the Ethernet link speed.",
+        "relationships": [
+          "The DAC derives a compliant reverse Ethernet line clock from its audio reference. The transport extracts that continuous physical-layer frequency before elasticity, cleans it and disciplines audio production. Normal reverse control frames remain intact.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Proposed extension, WP 5.1, WP 5.6, WP 6.1, E01, E02",
+        "panels": [
+          {
+            "title": "Generate the DAC-master reverse line clock",
+            "description": [
+              "DAC audio master → D/A conversion: Local cadence",
+              "DAC audio master → Ethernet transmit clock generator: Qualified ratio",
+              "DAC audio master → Audio FIFO: FIFO read cadence",
+              "Ethernet transmit clock generator → DAC FPGA: return MAC / PCS and SFP TX: Continuous line timing",
+              "DAC FPGA: return MAC / PCS and SFP TX → SFP RX and host SerDes CDR: Fibre B: encoded line timing plus control"
+            ]
+          },
+          {
+            "title": "Recover reference before elasticity",
+            "description": [
+              "SFP RX and DAC FPGA validation → Audio FIFO.",
+              "Audio FIFO → D/A conversion.",
+              "Audio FIFO → CREDIT and STATUS."
+            ]
+          },
+          {
+            "title": "Deliver audio over the forward fibre",
+            "description": [
+              "CREDIT and STATUS → DAC FPGA: return MAC / PCS and SFP TX.",
+              "SFP RX and host SerDes CDR → Qualified clock-cleaning subsystem: Recovered reference before elasticity",
+              "SFP RX and host SerDes CDR → Transport FPGA: return control."
+            ]
+          },
+          {
+            "title": "Qualified clock-cleaning subsystem",
+            "description": [
+              "Qualified clock-cleaning subsystem → Transport FPGA: stereo production: Audio cadence",
+              "Transport FPGA: stereo production → Packetiser, MAC / PCS and SFP TX.",
+              "Transport FPGA: return control → Packetiser, MAC / PCS and SFP TX: Cumulative grant",
+              "Packetiser, MAC / PCS and SFP TX → SFP RX and DAC FPGA validation: Fibre A: framed stereo audio"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 28,
+        "title": "Type 2 candidate B: a genuinely separate optical reference link",
+        "status": "Proposed extension",
+        "summary": "Candidate B keeps the existing duplex data link intact and adds a dedicated DAC-to-transport optical reference path. The reference can bypass the packet switch. The data link continues carrying stereo audio in one direction and receiver control in the other.",
+        "file": "28_type2_separate_optical_reference_link",
+        "scope": "This requires additional optical hardware and fibre unless a separately specified multiplexing scheme is introduced. The clock channel needs its own waveform or encoding, optical and electrical limits, rate range, duty-cycle behaviour, acquisition, loss detection and jitter budget. An ordinary SFP data sheet does not automatically qualify raw 10 MHz, word-clock or I²S transmission.",
+        "relationships": [
+          "Ordinary duplex Ethernet carries audio and return control. An additional optical timing path carries the DAC reference directly to the transport and bypasses the packet switch. This requires additional optical hardware.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Proposed extension, WP 5.1, WP 5.6, WP 6.3, E03",
+        "panels": [
+          {
+            "title": "Keep DAC conversion under local authority",
+            "description": [
+              "DAC audio master → Audio FIFO and conversion: Conversion cadence",
+              "DAC audio master → Qualified optical clock transmitter: Specified reference format",
+              "DAC FPGA and data-link SFP → Audio FIFO and conversion.",
+              "DAC FPGA and data-link SFP → Direct or qualified Layer-2 data path: Ethernet control",
+              "Audio FIFO and conversion → DAC FPGA and data-link SFP: Credits and status"
+            ]
+          },
+          {
+            "title": "Deliver audio through the Layer 2 data path",
+            "description": [
+              "Qualified optical clock receiver → Local clock discipline.",
+              "Local clock discipline → Transport FPGA: stereo production: Audio cadence",
+              "Transport FPGA: stereo production → Packetiser and data-link SFP.",
+              "Packetiser and data-link SFP → Direct or qualified Layer-2 data path: Audio",
+              "Qualified optical clock transmitter → Qualified optical clock receiver: Additional timing path"
+            ]
+          },
+          {
+            "title": "Direct or qualified Layer-2 data path",
+            "description": [
+              "Direct or qualified Layer-2 data path → DAC FPGA and data-link SFP: Audio",
+              "Direct or qualified Layer-2 data path → Packetiser and data-link SFP: Ethernet control"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 29,
+        "title": "Proposed Type 2 acquisition, holdover and fault workflow",
+        "status": "Proposed extension",
+        "summary": "The proposed extension establishes one DAC master, verifies the transport's recovered reference and frequency ratio, and then uses the existing START, credit and prefill model. A disturbed reference may continue only within declared clock and FIFO limits. Local protection precedes a non-blocking fault-report attempt and session retirement.",
+        "file": "29_type2_acquisition_and_fault_workflow",
+        "scope": "This is a design workflow, not a defined new wire sequence. Endpoint readiness exchange and fault-report details remain to be specified. Each endpoint protects its own resources; a remote endpoint cannot react to an unreported fault before receiving evidence or reaching its own deadline. A reference-tier receiver follows v0.2's best-effort STATUS rule using the active session binding before retirement, without delaying local mute.",
+        "relationships": [
+          "The DAC is the sole timing authority. Audio starts only after DAC timing, returned-reference recovery and transport discipline are valid. Both endpoints retain finite-buffer protection, bounded holdover and a new-session restart rule.",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Proposed extension workflow, WP 5.6, WP 6.3-6.5",
+        "panels": [
+          {
+            "title": "Check the DAC conversion clock",
+            "description": [
+              "Select the proposed DAC-master profile → DAC conversion clock valid?.",
+              "DAC conversion clock valid? → Remain muted and report acquisition: No",
+              "DAC conversion clock valid? → Establish the optical return reference: Yes",
+              "Remain muted and report acquisition → DAC conversion clock valid?."
+            ]
+          },
+          {
+            "title": "Accept START and prefill",
+            "description": [
+              "Establish the optical return reference → Transport reference and ratio valid?.",
+              "Transport reference and ratio valid? → Hold audio transmission and diagnose: No",
+              "Transport reference and ratio valid? → Validate profile readiness and session context: Yes",
+              "Hold audio transmission and diagnose → Establish the optical return reference."
+            ]
+          },
+          {
+            "title": "Protect locally and retire the session",
+            "description": [
+              "Validate profile readiness and session context → START acknowledgement and initial credits.",
+              "START acknowledgement and initial credits → Send within grant and complete prefill.",
+              "Send within grant and complete prefill → Convert at DAC cadence and monitor both ends.",
+              "Convert at DAC cadence and monitor both ends → Clock and buffer bounds valid?.",
+              "Clock and buffer bounds valid? → Convert at DAC cadence and monitor both ends: Yes",
+              "Clock and buffer bounds valid? → Declared valid holdover remains?: Reference disturbance",
+              "Clock and buffer bounds valid? → Immediate local mute or source stop and abort: Invalid timing or exhausted buffer"
+            ]
+          },
+          {
+            "title": "Declared valid holdover remains?",
+            "description": [
+              "Declared valid holdover remains? → Continue only within clock and FIFO bounds: Yes",
+              "Declared valid holdover remains? → Immediate local mute or source stop and abort: No",
+              "Continue only within clock and FIFO bounds → Clock and buffer bounds valid?.",
+              "Immediate local mute or source stop and abort → Attempt fault notification using the active binding.",
+              "Attempt fault notification using the active binding → Retire, reacquire and negotiate a new session: Do not wait for delivery"
+            ]
+          },
+          {
+            "title": "Retire, reacquire and negotiate a new session",
+            "description": [
+              "Retire, reacquire and negotiate a new session → DAC conversion clock valid?."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 31,
+        "title": "Proposed clock generator and optical reference hub",
+        "status": "Proposed extension",
+        "summary": "The proposed hub offers separately engineered 50 Ω and 75 Ω 10 MHz BNC output classes and an SFP-terminated optical reference service. The selected source remains the frequency authority in Type 1, while the DAC remains the downstream audio-clock authority in Type 2. This adds a device role, not a third architecture.",
+        "file": "31_clock_distribution_hub",
+        "scope": "The optical clock service is not defined by v0.2 and no wire allocation, optical waveform or existing product conformance is implied. A normal SFP module is not automatically suitable for an arbitrary raw 10 MHz signal. Each BNC class requires its own matched driver, specified load and amplitude convention; an adapter does not change impedance. BNC shields can create conductive paths even when the audio connection is optical. No manufacturer participation or endorsement is asserted.",
+        "relationships": [
+          "A proposed device role offers separately engineered 50 Ω and 75 Ω BNC outputs plus a qualified optical reference service. It can discipline the selected source authority in Type 1 or DAC authority in Type 2 without defining a third architecture.",
+          "BNC shields may add conductive paths between chassis",
+          "New device role and undefined optical service, not Type 3 or current v0.2 conformance",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Whitepaper §6.2, Whitepaper §6.3, Proposed clock-hub device role and optical reference extension",
+        "panels": [
+          {
+            "title": "Select and qualify the hub reference",
+            "description": [
+              "Hub internal reference → Explicit source selection and reference qualification.",
+              "Explicit source selection and reference qualification → Proposed clock generator and distribution core.",
+              "Qualified external reference input → Explicit source selection and reference qualification."
+            ]
+          },
+          {
+            "title": "Match the 50 Ω load",
+            "description": [
+              "Proposed clock generator and distribution core → Separate 10 MHz / 50 Ω BNC driver with specified level.",
+              "Proposed clock generator and distribution core → Separate 10 MHz / 75 Ω BNC driver with specified level.",
+              "Proposed clock generator and distribution core → Qualified continuous optical reference transmitter with SFP termination.",
+              "Separate 10 MHz / 50 Ω BNC driver with specified level → Compatible 50 Ω terminated reference input: Matched impedance class"
+            ]
+          },
+          {
+            "title": "Use a dedicated optical reference input",
+            "description": [
+              "Separate 10 MHz / 75 Ω BNC driver with specified level → Compatible 75 Ω terminated reference input: Matched impedance class",
+              "Qualified continuous optical reference transmitter with SFP termination → Dedicated optical input at the selected Type 1 source or Type 2 DAC: Specified continuous reference, not packet arrival timing"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 32,
+        "title": "Recommended Type 2 hierarchy with a clock hub",
+        "status": "Proposed extension",
+        "summary": "The hub disciplines the DAC's local audio clock. The DAC then originates the timing reference followed by the transport, which sends stereo audio within receiver grants. The DAC requires a suitable hub-reference input and a distinct transport-facing interface. Forward audio, returned timing and returned control are separate logical services.",
+        "file": "32_hub_dac_transport_clock_hierarchy",
+        "scope": "The timing and control arrows do not allocate an additional channel within current v0.2. Their physical carriage must be defined by a qualified future profile, such as the reverse Ethernet frequency-transfer candidate or a separate optical timing path. One ordinary SFP port cannot independently terminate both a hub link and a transport link. The diagram is a functional view and does not prescribe a specific transceiver or PLL. The Type 1 counterpart would instead discipline the source authority; it must not create a competing DAC-to-source clock loop. Shared frequency does not establish phase or sample-epoch alignment.",
+        "relationships": [
+          "The hub disciplines the DAC audio clock. The DAC returns a qualified timing reference that disciplines transport audio production. Forward stereo data and return credit control remain separate services, with distinct DAC interfaces for the hub and transport.",
+          "One ordinary SFP port is point-to-point, not a hub input and transport port simultaneously",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Whitepaper §5.5, Whitepaper §5.6, Whitepaper §6.1, Whitepaper §6.2, Whitepaper §6.4, Proposed Type 2 clock-transfer and clock-hub extensions",
+        "panels": [
+          {
+            "title": "Discipline the DAC through its dedicated hub input",
+            "description": [
+              "Proposed clock distribution hub → DAC: suitable dedicated hub-reference input: Qualified continuous reference",
+              "DAC: suitable dedicated hub-reference input → DAC: qualified local audio clock discipline: Reference input",
+              "DAC: qualified local audio clock discipline → DAC FPGA: validated dual-clock audio FIFO: FIFO read cadence",
+              "DAC: qualified local audio clock discipline → DAC conversion: Conversion cadence",
+              "DAC: qualified local audio clock discipline → DAC: separate transport-facing optical interface: Defined frequency relationship"
+            ]
+          },
+          {
+            "title": "Return a qualified timing service to the transport",
+            "description": [
+              "DAC: separate transport-facing optical interface → Transport FPGA: qualified reference recovery and local discipline: DAC-originated return timing service",
+              "DAC: separate transport-facing optical interface → DAC FPGA: validated dual-clock audio FIFO: Complete validated groups",
+              "Transport FPGA: qualified reference recovery and local discipline → Transport: audio production and packetiser: Audio production cadence",
+              "Transport: audio production and packetiser → DAC: separate transport-facing optical interface: Forward stereo AUDIO"
+            ]
+          },
+          {
+            "title": "Retire groups and return cumulative credits",
+            "description": [
+              "DAC FPGA: validated dual-clock audio FIFO → DAC conversion.",
+              "DAC FPGA: validated dual-clock audio FIFO → DAC: cumulative credit and status control: Actual group retirement",
+              "DAC: cumulative credit and status control → Transport: audio production and packetiser: Specified reverse Ethernet control carriage"
+            ]
+          }
+        ]
+      },
+      {
+        "number": 33,
+        "title": "Acceptance of an actual reference-discipline design",
+        "status": "Proposed extension",
+        "summary": "Optical transport can remove a conductive reference path, but effective discipline depends on the real clock path, programmed ratios, loop design and operating conditions. Qualification separately measures relative drift, FIFO behaviour, phase noise and absolute accuracy. Absolute accuracy requires an independent reference.",
+        "file": "33_reference_discipline_acceptance",
+        "scope": "A shared source can suppress relative frequency error in a properly implemented hierarchy without eliminating source frequency error, residual loop noise or startup phase ambiguity. Measurements of two clocks derived from the same reference do not establish that reference's absolute accuracy. Phase-noise integration limits, timing-error definitions and acceptance bounds must be declared. This is a proposed validation workflow, not evidence that a particular hub or O²AT prototype has passed it.",
+        "relationships": [
+          "A lock indication is only a starting observation. Qualification traces the real audio-clock path, checks programmed ratios and measures relative drift, phase noise and FIFO behaviour. Absolute accuracy requires an independent reference and no shared sample epoch is implied.",
+          "Optical isolation does not prove zero drift, zero jitter or a shared sample epoch",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Whitepaper §6.1, Whitepaper §6.2, Whitepaper §6.3, Whitepaper §6.5, Whitepaper §6.6, Proposed clock-hub and optical reference qualification",
+        "panels": [
+          {
+            "title": "Trace the actual reference-to-clock path",
+            "description": [
+              "Candidate hub and selected Type 1 or Type 2 topology → Reported lock or valid clock is not proof of effective discipline.",
+              "Reported lock or valid clock is not proof of effective discipline → Trace the actual reference-to-audio-clock path.",
+              "Trace the actual reference-to-audio-clock path → Validate declared ratios, oscillator ranges and output interfaces.",
+              "Validate declared ratios, oscillator ranges and output interfaces → Test traffic, temperature, clock offsets, reference loss and reacquisition."
+            ]
+          },
+          {
+            "title": "Measure rate, noise and absolute accuracy",
+            "description": [
+              "Test traffic, temperature, clock offsets, reference loss and reacquisition → Measure relative rate drift, group counts and FIFO occupancy.",
+              "Test traffic, temperature, clock offsets, reference loss and reacquisition → Measure phase-noise spectra, spurs and time-domain timing error.",
+              "Test traffic, temperature, clock offsets, reference loss and reacquisition → Measure absolute source accuracy against an independent reference.",
+              "Measure relative rate drift, group counts and FIFO occupancy → All declared bounds met in the tested topology?."
+            ]
+          },
+          {
+            "title": "Revise the design or qualify the tested modes",
+            "description": [
+              "Measure phase-noise spectra, spurs and time-domain timing error → All declared bounds met in the tested topology?.",
+              "Measure absolute source accuracy against an independent reference → All declared bounds met in the tested topology?."
+            ]
+          },
+          {
+            "title": "All declared bounds met in the tested topology?",
+            "description": [
+              "All declared bounds met in the tested topology? → Revise the clock plan, control loop or buffer budget: No",
+              "All declared bounds met in the tested topology? → Qualify only the demonstrated modes and conditions: Yes",
+              "Revise the clock plan, control loop or buffer budget → Trace the actual reference-to-audio-clock path."
+            ]
+          }
+        ]
+      },
+      {
+        "number": 34,
+        "title": "Reference loss and explicit recovery in a proposed hub hierarchy",
+        "status": "Proposed extension",
+        "summary": "Each affected endpoint monitors its required local audio clock and buffer limits. Holdover can retain operation only within declared valid timing and finite FIFO margins. Invalidity or expiry triggers local mute or source stop and abort, followed by a non-blocking fault-report attempt, retirement, explicit reacquisition and a new session.",
+        "file": "34_hub_reference_loss_and_recovery",
+        "scope": "The STATUS attempt never waits for delivery and cannot delay local protection. Remote endpoints retain their own clock, liveness and playout-deadline protection even if the notification is lost. Hub-originated reporting and follower-readiness signalling are not new v0.2 wire allocations; a future profile must define their carriage. Clock-state changes within valid holdover still require the applicable status reporting. A returned reference does not by itself authorise resumption, and no automatic switch to an unrelated master is implied. The short-stream prefill exception remains applicable.",
+        "relationships": [
+          "Each affected endpoint checks its own conversion or production clock and finite buffer margin. Valid bounded holdover may continue, but expiry or invalidity triggers local protection without waiting for fault delivery. Recovery revalidates the selected hierarchy and starts a new session.",
+          "No automatic switch to an unrelated master",
+          "Repeated component names across panels refer to the same functional component. Panel numbering organises the explanation; it does not add protocol states or assert sequential execution of independent signal paths."
+        ],
+        "sources": "Whitepaper §5.5, Whitepaper §5.6, Whitepaper §6.3, Whitepaper §6.5, Whitepaper §6.6, Proposed clock-hub and Type 1/Type 2 recovery extension",
+        "panels": [
+          {
+            "title": "Detect disturbance of the selected hierarchy",
+            "description": [
+              "Run under the explicitly selected hub-derived hierarchy → Hub reference or downstream timing service is disturbed.",
+              "Hub reference or downstream timing service is disturbed → Locally required audio clock remains valid?.",
+              "Locally required audio clock remains valid? → Declared holdover time and FIFO margins remain safe?: Yes",
+              "Locally required audio clock remains valid? → Immediate local safe mute or production stop and session abort: No",
+              "Declared holdover time and FIFO margins remain safe? → Continue only within declared valid holdover: Yes",
+              "Declared holdover time and FIFO margins remain safe? → Immediate local safe mute or production stop and session abort: No"
+            ]
+          },
+          {
+            "title": "Monitor bounded continued operation",
+            "description": [
+              "Continue only within declared valid holdover → Monitor local timing, real rate and remaining buffer margin.",
+              "Monitor local timing, real rate and remaining buffer margin → Locally required audio clock remains valid?.",
+              "Immediate local safe mute or production stop and session abort → Attempt best-effort STATUS with retained context, without waiting for delivery.",
+              "Attempt best-effort STATUS with retained context, without waiting for delivery → Retire the affected session.",
+              "Retire the affected session → Explicitly reacquire the selected clock hierarchy.",
+              "Explicitly reacquire the selected clock hierarchy → Revalidate clock paths, ratios and endpoint readiness."
+            ]
+          },
+          {
+            "title": "Revalidate and start a fresh session",
+            "description": [
+              "Revalidate clock paths, ratios and endpoint readiness → New nonce and session ID, START gate and qualified prefill."
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

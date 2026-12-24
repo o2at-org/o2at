@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" role="img" aria-labelledby="title desc">
+  <title id="title">Duplex LC SFP optical transceiver schematic</title>
+  <desc id="desc">A standard pluggable SFP module with two optical ports and an LC duplex interface.</desc>
+  <rect width="1000" height="700" fill="#eef2f1"/>
+  <path d="M130 165h575l90 75v205l-90 78H130z" fill="#c7d0d1" stroke="#263b40" stroke-width="10"/>
+  <path d="M760 240h105v205H760z" fill="#263b40"/>
+  <circle cx="796" cy="300" r="25" fill="#101719"/><circle cx="796" cy="385" r="25" fill="#101719"/>
+  <circle cx="796" cy="300" r="10" fill="#087b83"/><circle cx="796" cy="385" r="10" fill="#087b83"/>
+  <path d="M145 175h480" stroke="#d4a63b" stroke-width="24"/>
+  <path d="M210 278h410m-410 58h330" stroke="#aab7b9" stroke-width="8"/>
+  <text x="500" y="600" text-anchor="middle" font-family="Arial,sans-serif" font-size="32" fill="#263b40">Duplex LC · 1G SFP module</text>
+</svg>

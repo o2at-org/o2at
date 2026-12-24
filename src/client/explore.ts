@@ -150,7 +150,7 @@ function mountClockLab() {
 function mountPacketInspector() {
   const credits = new CumulativeCredit(180, 0, 0);
   el('packet-hex').textContent = '6f 32 61 74 20 b4 12 34 56 78 00 00';
-  el('packet-fields').textContent = 'magic 0x6f32 · version/type 0x61/0x74 · flags and format 0x20/0xb4 · session 0x12345678 · sequence 0';
+  el('packet-fields').textContent = 'magic ASCII o2at (0x6f326174) · version_type 0x20: version 2, type 0 (AUDIO) · count 0xb4: 180 groups · session_id 0x12345678 · sequence 0. Audio format is fixed by the OPEN context.';
   el('credit-permission').textContent = `grant_end_group=${credits.grantEndGroup}; packet_groups=180; permitted=${credits.canSend(180)}`;
 }
 

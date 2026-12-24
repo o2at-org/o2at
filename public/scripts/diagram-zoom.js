@@ -1,0 +1,1 @@
+document.querySelectorAll(".diagram-zoom").forEach(button => { button.addEventListener("click", () => { const zoomed = button.getAttribute("aria-pressed") !== "true"; button.setAttribute("aria-pressed", String(zoomed)); button.textContent = zoomed ? "Fit diagram" : "Zoom diagram"; button.nextElementSibling.classList.toggle("is-zoomed", zoomed); }); });

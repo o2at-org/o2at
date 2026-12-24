@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Follow the O²AT journal" description="Subscribe to the O²AT engineering journal with an RSS reader.">
+  <header class="o2at-page-hero page-intro wrap">
+    <p class="eyebrow">Journal subscription</p>
+    <h1>Follow the O²AT journal</h1>
+    <p class="lead">RSS delivers new journal articles to your feed reader. Copy the address below into your reader’s subscription field, then follow new articles there.</p>
+    <div class="actions">
+      <a class="button" href="#subscribe">Subscribe with RSS</a>
+      <a class="button secondary" href="/journal/">Read the journal</a>
+    </div>
+  </header>
+  <section class="section section-top">
+    <div class="wrap prose">
+      <h2 id="subscribe">Feed address</h2>
+      <p><code id="feed-address">https://o2at.net/rss.xml</code></p>
+      <p><button class="button" id="copy-feed" type="button" hidden>Copy feed address</button> <a class="button secondary" href="/rss.xml" download="o2at-journal.xml">Download RSS XML</a></p>
+      <p id="feed-copy-status" role="status" aria-live="polite"></p>
+      <p>Paste this address into the add-feed or subscribe field of your RSS reader. The XML download is for readers that support importing a feed file. No account or email address is required.</p>
+      <h2>Current articles</h2>
+      <ul>
+        <li><a href="/journal/why-o2at/">Why propose another optical audio transport?</a></li>
+        <li><a href="/journal/whose-clock/">Whose clock controls playback?</a></li>
+        <li><a href="/journal/why-1g-sfp/">Why the baseline is 1G SFP</a></li>
+      </ul>
+    </div>
+  </section>
+  <script is:inline src="/feed.js" defer></script>
+</BaseLayout>

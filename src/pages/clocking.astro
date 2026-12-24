@@ -2,10 +2,119 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ClockStateDiagram from '../components/ClockStateDiagram.astro';
 ---
-<BaseLayout title="Clocking and flow control" description="O2AT v0.2 separates serial recovery, packet timing and receiver-owned audio conversion timing, with bounded holdover and cumulative credits.">
-  <div class="wrap page-intro"><p class="eyebrow">Clocking</p><h1>Packet time is not conversion time.</h1><p class="lead">The receiver’s audio clock determines FIFO reads and DAC cadence. Ethernet timing is recovered independently for transport. A buffer helps manage packet variation; it does not erase a permanent rate mismatch.</p></div>
-  <section class="section"><div class="wrap"><ClockStateDiagram /></div></section>
-  <section class="section section-top"><div class="wrap split"><div><p class="eyebrow">Three operating cases</p><h2>Rate control depends on the source.</h2></div><div class="prose"><h3>Receiver-paced elastic source</h3><p>The receiver grants a cumulative group limit. The source can pace production in response, while outstanding data in flight remain inside the grant. Duplicate grants do not add credit; an older grant does not retract the current one.</p><h3>Common-frequency live source</h3><p>When source and receiver share a disciplined reference, the design may keep long-term rates related. This must be measured as bounded FIFO occupancy and relative drift. A shared 10 MHz reference establishes frequency discipline, not a shared sample epoch.</p><h3>Independent fixed-rate live source</h3><p>A producer whose clock cannot be controlled eventually fills or drains any finite buffer when its rate differs from the receiver. Credits cannot change that physical clock. The system must provide valid conversion, a declared bound, or safe rejection and mute behaviour.</p></div></div></section>
-  <section class="section section-top"><div class="wrap split"><div><p class="eyebrow">A finite margin</p><h2>Buffering delays a mismatch. It does not remove it.</h2></div><div class="prose"><p>For relative frequency error <code>ε</code>, available margin <code>M</code> sample groups, and group rate <code>r</code>, approximate time to a buffer limit is <code>M / (r × |ε|)</code>. A 1 ms margin at 50 ppm lasts about 20 seconds without correction.</p><p>Packet phase, network delay, packet reserve, source response time, processing stalls and in-flight frames affect first-failure timing. The 20-second value is analytical and does not predict a hardware measurement.</p><p>The reference tier shall provide a specified external 10 MHz input, independent audio clock generation, lock monitoring and controlled holdover. Entry-level operation can use an internal oscillator with receiver feedback. Invalid timing or expired safe holdover causes local mute or abort. A STATUS message does not delay protection or trigger automatic restart.</p><p>For raw DSD, an all-zero bitstream can create a large DC condition. Use converter mute or a validated DSD idle/transition sequence; do not substitute zeros as a generic mute.</p></div></div></section>
-  <section class="section section-top"><div class="wrap split"><div><p class="eyebrow">Measurement</p><h2>Claims require clock and occupancy evidence.</h2></div><div class="prose"><p>The draft calls for output frequency and uncertainty, relative drift, phase-noise spectra with stated integration limits, discrete spurs and time-domain period or phase error. Testing must cover both frequency families, local and external-reference modes, idle and admitted traffic, temperature changes, reference interruption and reacquisition.</p><p>Log FIFO occupancy and cumulative group counts during the same tests. A synthesiser’s lock signal is not a substitute for showing bounded occupancy, safe holdover or upstream rate control. None of those prototype measurements is claimed as complete.</p><p><a href="/explore/#clock-lab">Open the illustrative FIFO laboratory →</a></p></div></div></section>
+<BaseLayout title="Clocking and recovery" description="The receiver’s audio clock sets conversion cadence. Ethernet recovery serves transport; buffering, reference discipline and bounded holdover require separate controls to keep playback within its declared timing and storage limits.">
+  <header class="o2at-page-hero page-intro wrap">
+    <p class="eyebrow">Clocking</p>
+    <h1>Clocking and recovery</h1>
+    <p class="lead">The receiver’s audio clock sets conversion cadence. Ethernet recovery serves transport; buffering, reference discipline and bounded holdover require separate controls to keep playback within its declared timing and storage limits.</p>
+    <div class="actions">
+      <a class="button" href="#clock-state-heading">Follow clock readiness and recovery</a>
+      <a class="button secondary" href="/explore/#clock-lab">Explore the FIFO model</a>
+    </div>
+  </header>
+  <section class="section">
+    <div class="wrap"><ClockStateDiagram/></div>
+  </section>
+  <section class="section section-top" id="external-reference">
+    <div class="wrap">
+      <p class="eyebrow">External reference, explained</p>
+      <h2>What does a 10 MHz input actually do?</h2>
+      <div class="clocking-grid">
+        <div class="prose">
+          <p>A DAC needs an audio-rate clock for conversion, such as a rate related to 44.1 or 48 kHz. A 10 MHz reference is a separate frequency standard. An input circuit and clock synthesiser use it to discipline the local audio clock. Plugging in a 10 MHz cable does not send audio samples, align the start of two streams or bypass the receiver’s clock design.</p>
+          <p>O²AT v0.2 allows a local-clock baseline. Its proposed reference tier requires an external 10 MHz input and defines validity and holdover behaviour. Whether a reference improves conversion timing depends on the reference, input circuit, synthesiser, power supply and coupling. The relevant evidence is measured phase noise, spurs, drift and audio output under stated conditions.</p>
+        </div>
+        <div class="prose">
+          <h3>Frequency is not the whole story</h3>
+          <p>Two devices can share a long-term frequency and still disagree about which sample is first. A fixed-rate live source also needs a controlled relationship to the receiver: a finite FIFO and receiver credits cannot indefinitely absorb a persistent rate error. If the reference disappears, the receiver may continue only within declared valid holdover and FIFO margins; invalid timing requires local protection.</p>
+          <p>A coaxial reference cable may reconnect chassis electrically. The fibre provides isolation across its own link boundary, while the complete system must account for all additional copper paths.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top" id="bnc-impedance">
+    <div class="wrap">
+      <p class="eyebrow">Reference cabling</p>
+      <h2>50 Ω and 75 Ω BNC are different interfaces</h2>
+      <div class="clocking-grid">
+        <div class="prose">
+          <p>BNC describes the connector shape. A reference output, cable and receiving termination also have an impedance. Matching the specified 50 Ω or 75 Ω path helps control reflections and delivered signal level. Check frequency, waveform, amplitude, connector and termination in both manuals before connecting anything. A word-clock BNC at an audio sample rate is not automatically a 10 MHz reference input.</p>
+          <p>50 Ω is common in radio-frequency and laboratory equipment; 75 Ω is common in video and digital-audio word-clock systems. These are design conventions, not measures of sound quality. The <a href="https://www.mutec-net.com/downloads/manuals/MUTEC_REF10_NANO_Manual_V1_E.pdf">MUTEC REF10 NANO manual</a> specifies separate 50 Ω and 75 Ω 10 MHz outputs and calls for matching cables. A manufacturer can offer both to support equipment with different input specifications.</p>
+        </div>
+        <div class="prose">
+          <h3>Why cable length and termination matter</h3>
+          <p>At 10 MHz, a short mismatched lead may still appear to work, but a working lock indicator alone does not qualify its timing. Reflections, input thresholds, edge shape and grounding depend on the particular electrical design. Follow the equipment’s stated termination and cable rules; do not add an external terminator to an input that is already internally terminated.</p>
+          <p>For comparison, the <a href="https://dcsaudio.com/assets/dcs-vivaldi-spec-sheet-%282%29.pdf">dCS Vivaldi Clock</a> specifies buffered 75 Ω word-clock outputs and a 75 Ω reference input that accepts several frequencies, including 10 MHz. Its word-clock output and 10 MHz reference input have different roles even though both use BNC.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top" id="clock-products">
+    <div class="wrap">
+      <p class="eyebrow">Real equipment</p>
+      <h2>Generators, distributors and clock inputs</h2>
+      <div class="clocking-grid">
+        <div class="prose">
+          <h3>Products that provide a reference</h3>
+          <p>The <a href="https://mutec-net.com/product_ref10_nano.php">MUTEC REF10 NANO</a> generates 10 MHz on four separately buffered outputs, two specified as 50 Ω and two as 75 Ω. The <a href="https://en.antelopeaudio.com/products/10mx/">Antelope 10MX</a> combines 10 MHz outputs with audio-rate word-clock outputs. The <a href="https://dcsaudio.com/assets/dcs-vivaldi-spec-sheet-%282%29.pdf">dCS Vivaldi Clock</a> distributes buffered word clock and can itself take an external reference. A distributor routes a clock to several compatible inputs; it does not make incompatible rates or terminations interchangeable.</p>
+          <p>External-reference inputs are now offered on domestic equipment as well as studio devices. The <a href="https://www.esoteric.jp/en/support/news/665">Esoteric N-05XE DAC</a> specifies a 10 MHz input, while the <a href="https://www.eversolo.com/en/products/t10">Eversolo T10 transport</a> specifies 10 or 25 MHz input with 50 Ω or 75 Ω compatibility. These are examples of current options, not proof that an external box improves every DAC. A product’s input, internal clock architecture and measured result matter more than the presence of a BNC socket.</p>
+        </div>
+        <div class="prose">
+          <h3>Why other DACs keep clocking inside</h3>
+          <p>The <a href="https://archive.kitsunehifi.com/downloads/holo-audio/may/May_user_manual.pdf">Holo Audio May manual</a> documents its digital inputs and local clocking without a 10 MHz reference input. The <a href="https://www.denafrips.com/config-tplus">Denafrips Terminator Plus configuration guide</a> describes clock outputs for synchronising a companion transport or DDC; those are not a 10 MHz reference input. The <a href="https://www.ta-hifi.de/wp-content/uploads/um_dac200_de_en.pdf">T+A DAC 200 manual</a> lists its BNC as a digital S/P-DIF input, not a 10 MHz clock input.</p>
+          <p>Those are documented interface facts for these models. The manufacturers’ reasons for omitting a 10 MHz input are not established by the manuals. A tightly integrated local clock can be a reasonable design choice: an external input adds a receiver, coupling path, validity detection and fault policy. It should be judged by measurements rather than by whether a clock socket is fitted.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Three operating cases</p>
+        <h2>Rate control depends on the source.</h2>
+      </div>
+      <div class="prose">
+        <h3>Receiver-paced elastic source</h3>
+        <p>The receiver grants a cumulative group limit. The source can pace production in response, while outstanding data in flight remain inside the grant. Duplicate grants do not add credit; an older grant does not retract the current one.</p>
+        <h3>Common-frequency live source</h3>
+        <p>When source and receiver share a disciplined reference, the design may keep long-term rates related. This must be measured as bounded FIFO occupancy and relative drift. A shared 10 MHz reference establishes frequency discipline, not a shared sample epoch.</p>
+        <h3>Independent fixed-rate live source</h3>
+        <p>A producer whose clock cannot be controlled eventually fills or drains any finite buffer when its rate differs from the receiver. Credits cannot change that physical clock. The system must provide valid conversion, a declared bound, or safe rejection and mute behaviour.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">A finite margin</p>
+        <h2>How long a buffer lasts under rate mismatch.</h2>
+      </div>
+      <div class="prose">
+        <p>For relative frequency error <code>ε</code>, available margin <code>M</code> sample groups, and group rate <code>r</code>, approximate time to a buffer limit is <code>M / (r × |ε|)</code>. A 1 ms margin at 50 ppm lasts about 20 seconds without correction.</p>
+        <p>Packet phase, network delay, packet reserve, source response time, processing stalls and in-flight frames affect first-failure timing. The 20-second value is analytical and does not predict a hardware measurement.</p>
+        <p>The reference tier shall provide a specified external 10 MHz input, independent audio clock generation, lock monitoring and controlled holdover. Entry-level operation can use an internal oscillator with receiver feedback. Invalid timing or expired safe holdover causes local mute or abort. A STATUS message does not delay protection or trigger automatic restart.</p>
+        <p>For raw DSD, an all-zero bitstream can create a large DC condition. Use converter mute or a validated DSD idle/transition sequence; do not substitute zeros as a generic mute.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Measurement</p>
+        <h2>Claims require clock and occupancy evidence.</h2>
+      </div>
+      <div class="prose">
+        <p>The draft calls for output frequency and uncertainty, relative drift, phase-noise spectra with stated integration limits, discrete spurs and time-domain period or phase error. Testing must cover both frequency families, local and external-reference modes, idle and admitted traffic, temperature changes, reference interruption and reacquisition.</p>
+        <p>Log FIFO occupancy and cumulative group counts during the same tests. A synthesiser’s lock signal is not a substitute for showing bounded occupancy, safe holdover or upstream rate control. None of those prototype measurements is claimed as complete.</p>
+        <p><a href="/explore/#clock-lab">Open the illustrative FIFO laboratory →</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap prose">
+      <h2>New to jitter?</h2>
+      <p>Jitter is small variation in clock timing. It is different from packets arriving unevenly, and neither a fibre cable nor an external reference automatically removes it.</p>
+      <p><a href="/#jitter">Read the plain-English explanation →</a></p>
+    </div>
+  </section>
 </BaseLayout>

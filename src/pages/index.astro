@@ -1,43 +1,357 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ArchitectureDiagram from '../components/ArchitectureDiagram.astro';
+import DiagramFigure from '../components/DiagramFigure.astro';
 ---
-<BaseLayout title="Open Optical Audio Transport" description="An open Layer 2 optical audio proposal centred on a 1G SFP baseline, with receiver-owned conversion timing and a measurable engineering path.">
-  <section class="hero wrap">
-    <div class="hero-copy">
-      <span class="draft-tag">v0.2 engineering draft · for review</span>
-      <p class="eyebrow hero-label">Open audio architecture</p>
-      <h1>Optical audio, specified as an open transport.</h1>
-      <p class="lead">O2AT proposes a duplex 1G SFP link for multichannel PCM and native DSD. It separates packet arrival from the receiver’s audio conversion clock, and makes the transport budget explicit.</p>
-      <div class="actions"><a class="button" href="/specification/">Read the v0.2 specification</a><a class="button secondary" href="/explore/">Open the engineering lab</a></div>
-      <p class="help hero-qualification">A proposal for engineering and community review. There is no claim of a working O2AT prototype or shipping product.</p>
+<BaseLayout title="What is O²AT?" description="O²AT stands for Open Optical Audio Transport. It proposes a two-way digital audio connection intended to succeed TOSLINK, using standard 1G Ethernet optics to carry PCM and native DSD between compatible sources and DACs.">
+  <section class="hero home-hero">
+    <div class="hero-grid wrap home-hero-grid">
+      <div class="hero-copy">
+        <span class="draft-tag">O²AT v0.2 · engineering proposal for review</span>
+        <p class="eyebrow hero-label">Open Optical Audio Transport</p>
+        <h1>What is O²AT?</h1>
+        <p class="lead">O²AT stands for Open Optical Audio Transport. It proposes a two-way digital audio connection intended to succeed TOSLINK, using standard 1G Ethernet optics to carry PCM and native DSD between compatible sources and DACs.</p>
+        <ul class="hero-points">
+          <li>Duplex LC glass fibre and qualified 1G SFP optics isolate the transport link between source and DAC.</li>
+          <li>Layer 2 frames carry uncompressed PCM or native DSD, while cumulative receiver credits regulate delivery.</li>
+          <li>The receiver buffers packets and uses its own conversion clock, with optional external 10 MHz discipline.</li>
+        </ul>
+        <div class="actions">
+          <a class="button" href="/downloads/O2AT_v0.2_Whitepaper.pdf">Read the v0.2 specification</a>
+          <a class="button secondary" href="/how-it-works/">How O²AT works</a>
+        </div>
+      </div>
+      <div class="hardware-showcase" aria-label="Illustrative O²AT optical link components">
+        <figure class="hardware-card">
+          <img src="/assets/sfp-transceiver.webp" data-fallback="/assets/sfp-transceiver-fallback.svg" alt="Illustrative duplex LC SFP optical transceiver" width="1000" height="700">
+          <figcaption>
+            <strong>Duplex LC SFP transceiver</strong>
+            <span>The 1G SFP baseline uses 1000BASE-SX multimode optics. A qualified 1000BASE-LX single-mode link is an option. A finished bridge still needs electrical-noise, power and thermal testing.</span>
+          </figcaption>
+        </figure>
+        <p class="illustrative-note">Illustrative SFP hardware and duplex fibre. No O²AT prototype is depicted.</p>
+      </div>
     </div>
   </section>
-
-  <section class="section section-top"><div class="wrap"><ArchitectureDiagram /></div></section>
-
-  <section class="section section-top"><div class="wrap">
-    <p class="eyebrow">The design in three decisions</p><h2>A practical baseline, with limits in view.</h2>
-    <div class="number-grid home-numbers">
-      <div class="number-item"><div class="number">1.000 Gb/s</div><div class="number-caption">MAC service from the mandatory 1000BASE-X baseline. The 1.25 GBd line rate is not counted again.</div></div>
-      <div class="number-item"><div class="number">Receiver-owned</div><div class="number-caption">DAC conversion follows the receiver audio clock. A FIFO absorbs packet-delay variation within its design limits.</div></div>
-      <div class="number-item"><div class="number">Measured next</div><div class="number-caption">Clock noise, holdover, loss behaviour and bit-exact interoperability remain prototype and validation work.</div></div>
+  <section class="section section-top" id="existing-sfp-audio">
+    <div class="wrap">
+      <p class="eyebrow">Existing optical audio links</p>
+      <h2>But the use of SFP for audio already exists</h2>
+      <div class="prose home-prose">
+        <p>O²AT is not the first audio design to use pluggable optical modules. <a href="https://hifirose.com/RS130">HiFi ROSE RS130 transport</a> connects to the <a href="https://hifirose.com/RD160">RD160 DAC</a> through a documented USB 3.0 fibre link. <a href="https://msbtechnology.com/dacs/prousb/">MSB ProISL</a> carries audio over a specified optical link, and Aurender offers a compatible ProISL output option for the <a href="https://aurender.com/home/userguides-n50/">N50</a>. These examples demonstrate real optical audio products, each with its own specified endpoints. <a href="/interfaces/#optical-audio-links">Compare the documented products and connections</a>.</p>
+        <p>An SFP cage and LC connector do not make those links interchangeable. A proprietary link can restrict equipment choice, and commercial use may require a vendor agreement; the public product guides do not establish the applicable licensing terms. USB Audio depends on compatible host and device roles, drivers and supported rates. External I²S over an HDMI-shaped connector has no universal pinout. O²AT v0.2 proposes a published Layer 2 frame format, capability negotiation and receiver credits so independently built endpoints can be tested against the same draft. It remains an engineering proposal. <a href="/architecture/">Read the proposed architecture</a>.</p>
+      </div>
     </div>
-  </div></section>
-
-  <section class="section section-top"><div class="wrap split">
-    <div><p class="eyebrow">Read the proposal</p><h2>From link budget to clock behaviour.</h2><p class="lead">The whitepaper is a technical draft. Its calculations are identified separately from hardware measurements, and its unresolved validation questions are published.</p></div>
-    <ul class="link-list">
-      <li><a href="/how-it-works/"><span>How the transport is framed</span><span>01 ↗</span></a></li>
-      <li><a href="/clocking/"><span>Who controls conversion timing</span><span>02 ↗</span></a></li>
-      <li><a href="/explore/"><span>Calculate occupied wire rate</span><span>03 ↗</span></a></li>
-      <li><a href="/build-and-test/"><span>What a prototype must prove</span><span>04 ↗</span></a></li>
-    </ul>
-  </div></section>
-  <section class="section section-top"><div class="wrap split"><div><p class="eyebrow">Current maturity</p><h2>Specification first. Hardware evidence still to come.</h2></div><div class="prose"><p>O2AT v0.2 is an engineering proposal for manufacturer and community review. It defines a 1G optical baseline, Ethernet framing, PCM and packed DSD formats, receiver credits, clock states and a validation plan.</p><p>The worked rates are analytical calculations. No public O2AT reference implementation, prototype measurement, independent interoperability result or standards approval is claimed. Existing equipment limits remain separate from the proposed transport envelope.</p><p><a href="/specification/#status">Read the evidence and release status →</a></p></div></div></section>
-  <section class="section section-top"><div class="wrap"><p class="eyebrow">Journal</p><h2>Questions that shape the design.</h2><div class="article-list journal-list">
-    <article class="article"><p class="article-meta">ENGINEERING NOTE</p><h3><a href="/journal/why-o2at/">Why propose another optical audio transport?</a></h3><p>What an open Layer 2 proposal can clarify, and what it cannot promise.</p></article>
-    <article class="article"><p class="article-meta">CLOCKING</p><h3><a href="/journal/whose-clock/">Whose clock controls playback?</a></h3><p>Why the receiver’s conversion clock is distinct from packet timing.</p></article>
-    <article class="article"><p class="article-meta">CAPACITY</p><h3><a href="/journal/why-1g-sfp/">Why the baseline is 1G SFP.</a></h3><p>Start with the stereo replacement problem and calculate upward.</p></article>
-  </div></div></section>
+  </section>
+  <section class="section section-top" id="toslink">
+    <div class="wrap">
+      <p class="eyebrow">TOSLINK and O²AT</p>
+      <h2>Why replace the familiar optical connection?</h2>
+      <div class="toslink-photos">
+        <figure class="toslink-plug">
+          <img src="/assets/toslink-plug.jpg" alt="Close-up photograph of a black TOSLINK cable plug with its square keyed tip and central optical end" width="400" height="400" loading="lazy">
+          <figcaption><span class="photo-label">THE CABLE PLUG</span>The square, keyed TOSLINK tip fits an optical audio socket. It is over 40 years old and lacks the bandwidth for many modern high-resolution audio formats.<small>Photo: <a href="https://commons.wikimedia.org/wiki/File:TOSLINK.jpg">Cyvh</a>, public domain.</small></figcaption>
+        </figure>
+        <figure class="toslink-panel">
+          <img src="/assets/toslink-device-panel.jpg" alt="Rear panel of a Marantz CD player: the TOSLINK socket is at the far left, labelled OPTICAL OUT, with a red light inside; round coaxial and analogue sockets are to its right" width="980" height="390" loading="lazy">
+          <figcaption><span class="photo-label">ON THE BACK OF A DEVICE</span>The TOSLINK socket is at the far left, under “OPTICAL OUT”. The round sockets to its right serve different connections.<small>Photo: <a href="https://commons.wikimedia.org/wiki/File:Outputs_of_a_CD_player.jpg">Cjp24, Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Unmodified.</small></figcaption>
+        </figure>
+      </div>
+      <div class="prose home-prose">
+        <h3 id="high-resolution">“High resolution” still has limits</h3>
+        <p>A TOSLINK lead sends light from one audio socket to another. Most consumer equipment uses that light to carry <a href="/glossary/#spdif">S/P-DIF</a>. A pair of 24-bit / 192 kHz devices can already play high-resolution stereo, but many TOSLINK ports top out at 96 kHz. For example, a typical TOSLINK connection cannot carry <a href="/glossary/#dxd">352.8 kHz DXD</a>, 384 kHz PCM or their double-rate versions at the original rate. A player can downsample to a rate both devices support, such as 176.4 or 192 kHz.</p>
+        <p>Higher sample rates mean more audio data every second. The bars show how much data two channels of <a href="/glossary/#pcm">PCM</a> or <a href="/glossary/#dsd">DSD</a> take up per second. The dotted DXD row marks 352.8 kHz and extends to 705.6 kHz where the interface supports those rates. Both are PCM. Some interfaces carry DSD directly. Others use <a href="/glossary/#dop">DoP</a>, which packs DSD into PCM-shaped words that compatible equipment can unpack.</p>
+      </div>
+      <DiagramFigure
+        id="optical-capacity-comparison"
+        title="Stereo PCM, DXD and DSD by interface"
+        status="Manufacturer specifications, playback tests and the O²AT v0.2 proposal"
+        caption="Bar lengths show stereo audio data before packing or link overhead. The tick in each dotted bar marks 352.8 kHz DXD. The dotted bar ends at 705.6 kHz (2× DXD). Dashed outlines show untested rate targets for USB and I²S. The results below cover the author’s native high-rate PCM and DSD playback tests. The O²AT v0.2 rates are proposed."
+        description={[
+          "Optical TOSLINK, coaxial S/P-DIF and AES3 can carry up to 24-bit / 192 kHz PCM in the example shown, or DSD64 via DoP if both ends support it. Both 352.8 kHz DXD and 705.6 kHz double-rate DXD sit beyond this example’s limit. A player can downsample DXD to 192 kHz, 176.4 kHz or another supported PCM rate.",
+          "Selected USB and external I²S inputs support 32-bit / 1,536 kHz PCM. The author reports native DSD1024 playback over both interfaces. The two dashed extensions mark untested stereo targets: 32-bit PCM at 3,072 kHz and native DSD2048 at 90.3168 MHz per channel. USB audio modes, endpoint design and drivers matter. External I²S would need appropriately fast clocks, pinouts and a suitable electrical link.",
+          "The dotted bars compare stereo 24-bit DXD at 352.8 kHz (16.9344 Mb/s, at the tick) and 2× DXD at 705.6 kHz (33.8688 Mb/s, at the end). Both are PCM. The corresponding 48 kHz-family rates are 384 and 768 kHz. The author tested native PCM playback of 705.6 and 768 kHz files on the three DACs listed on the site, including playback with HQPlayer. Support depends on the device and input. In O²AT v0.2, 24-bit samples travel in 32-bit PCM containers. The bars exclude packing and transport overhead.",
+          "PCM bar lengths use the 48 kHz family. The corresponding 44.1 kHz-family rates are 176.4, 1,411.2 and 2,822.4 kHz. Hatched DSD bars use the 44.1 kHz family. The solid outline at the end of the O²AT DSD bar marks its proposed 48 kHz-family extension.",
+          "O²AT v0.2 proposes PCM at 2,822.4 and 3,072 kHz and packed native DSD2048, subject to endpoint capability and stream admission. The conventional and 48 kHz-derived DSD2048 rates correspond to 180.6336 and 196.608 Mb/s respectively for stereo.",
+        ]}
+      />
+      <div class="prose home-prose">
+        <h3>What changes with eight or sixteen channels?</h3>
+        <p>TOSLINK can carry some compressed surround formats, including <a href="https://professional.dolby.com/tv/dolby-digital/">Dolby Digital 5.1</a>, when both devices support the encoded format. That is different from sending six channels of uncompressed PCM or native DSD. The next chart calculates the forward link load for multichannel O²AT streams using the v0.2 packet rules. It does not claim that a current DAC accepts those streams.</p>
+      </div>
+      <DiagramFigure
+        id="multichannel-capacity-comparison"
+        title="Multichannel PCM and native DSD on the proposed 1G link"
+        status="O²AT v0.2 analytical capacity, subject to endpoint support and admission"
+        caption="Occupied forward link rate includes the draft’s 12-byte header, Ethernet overhead, VLAN tagging and minimum padding at a 125 µs packet target. The 850 Mb/s line marks 85% admission on a 1G MAC service. These are calculations for proposed formats, not measured O²AT hardware results."
+        description={[
+          "An eight-channel 32-bit PCM stream at 3,072 kHz occupies 815.9232 Mb/s, within the 85% policy but above an 80% policy. Sixteen channels at the same rate occupy about 1,633.1869 Mb/s and cannot be admitted on 1G.",
+          "Eight-channel native DSD2048 at 90.3168 Mb/s per channel occupies the same 749.62944 Mb/s as eight-channel PCM32 at 2,822.4 kHz. The distinct 48 kHz-derived DSD2048 extension at 98.304 Mb/s per channel matches the 3,072 kHz PCM32 case.",
+          "Compressed surround sound over TOSLINK is a separate, codec-encoded S/P-DIF use case. This chart compares uncompressed PCM and native DSD, not encoded surround formats. 10G is an optional expansion for aggregation or channel counts beyond the 1G budget.",
+        ]}
+      />
+      <div class="prose home-prose">
+        <h3>Existing DAC capability</h3>
+        <p>Modern DACs already play 705.6 and 768 kHz PCM, and some support 1,536 kHz PCM and native DSD1024 through particular USB or I²S inputs. The author's playback reports concern existing equipment, not an O²AT bridge. O²AT proposes optical transport capacity for high-rate formats, subject to endpoint support and admission. <a href="/build-and-test/#playback-context">Read the tested hardware notes and source manuals</a>.</p>
+        <h3>Using fibre between the source and the DAC</h3>
+        <p>O²AT proposes a two-way Ethernet link using standard SFP modules and inexpensive, replaceable LC fibre patch leads. Its purpose is to offer an open optical alternative for systems that need more than TOSLINK can carry or would otherwise use external I²S. A short, compatible I²S or USB Audio connection can still run from the receiving bridge to the DAC. Electrical S/P-DIF over RCA or BNC and professional AES3 over XLR continue to serve their own equipment.</p>
+        <p>Both TOSLINK and glass fibre break the electrical path through the cable. USB and external I²S usually use copper and may share an electrical ground unless the equipment provides isolation. A separate coaxial reference or another copper connection can reconnect chassis. An 8K HDMI rating applies to HDMI signalling. An HDMI-shaped I²S socket still needs the right pinout, compatible equipment and a sound electrical link.</p>
+        <p>The receiving bridge or DAC uses its own conversion clock. The draft defines a local-clock baseline and an external-reference tier for systems that need frequency discipline. At the highest proposed stereo PCM rate, the framed stream takes about 204 Mb/s on 1G. Eight channels take about 816 Mb/s under the same packet assumptions, within the draft’s 85% admission ceiling if both endpoints support the mode. Optional 10G is available to the design for higher-density streams.</p>
+        <p class="comparison-sources">See the <a href="https://archive.kitsunehifi.com/downloads/holo-audio/may/May_user_manual.pdf">Holo Audio May manual</a> for published input rates and the <a href="/downloads/O2AT_v0.2_Whitepaper.pdf">O²AT v0.2 capacity analysis</a> for proposed rates. See also <a href="/interfaces/">interface details and pinouts</a> and <a href="/glossary/">the audio glossary</a>.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top" id="spdif">
+    <div class="wrap home-reading">
+      <div>
+        <p class="eyebrow">The format behind TOSLINK</p>
+        <h2>What is S/P-DIF?</h2>
+      </div>
+      <div class="prose">
+        <p>S/P-DIF stands for Sony/Philips Digital Interface. It carries digital audio between devices, commonly through a coaxial cable or a TOSLINK optical lead. TOSLINK describes the optical connection; S/P-DIF describes the signal travelling through it.</p>
+        <p>The consumer format belongs to the <a href="https://webstore.iec.ch/en/publication/62827">IEC 60958 family</a>. It carries two audio subframes per frame, with timing embedded in the transmitted signal. Receivers recover that timing, although a DAC may buffer or reclock the audio before conversion. Supported stereo PCM rates depend on the equipment. Multichannel compressed audio can also be carried using defined <a href="https://webstore.iec.ch/en/publication/62828">IEC 61937 bursts</a> where both devices support the format.</p>
+        <p>S/P-DIF comes from the CD era. Consumer-interface work began in 1980 and developed through the 1980s. Later revisions have expanded the interface, but its original priorities came from a different generation of equipment. <a href="https://tech.ebu.ch/files/live/sites/tech/files/shared/other/aes-ebu-eg.pdf#page=7">The EBU’s engineering guide</a> and <a href="https://webstore.iec.ch/en/publication/18605">IEC’s 1989 edition record</a> document this history.</p>
+        <h3>Why O²AT uses a different transport</h3>
+        <p>O²AT does not extend or optically relay an S/P-DIF bitstream. Its v0.2 draft defines Layer 2 Ethernet frames carrying PCM or packed native DSD, with negotiated capabilities and cumulative receiver credits over the return path. This provides a defined capacity model for higher rates and channel counts, and lets the receiver control audio playout independently of packet arrival timing.</p>
+        <p>That choice requires new bridges. Existing TOSLINK sockets cannot understand O²AT frames. Preserving S/P-DIF channel-status data or compressed-audio bursts through an O²AT bridge would require a separately specified mapping; it is not established by the draft’s PCM and DSD payload formats.</p>
+        <p><a href="/downloads/O2AT_v0.2_Whitepaper.pdf">Read the transport definition in the v0.2 whitepaper →</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap">
+      <p class="eyebrow">The v0.2 transport envelope</p>
+      <h2>Which PCM and DSD rates does the proposal cover?</h2>
+      <p class="section-lead">The figures below describe a proposal and its calculated Ethernet capacity. They do not establish that a DAC, USB interface or future bridge can accept every rate.</p>
+      <div class="number-grid format-grid">
+        <div class="number-item">
+          <div class="number">1G</div>
+          <p class="number-caption">The 1G SFP baseline uses 1000BASE-SX over duplex LC glass fibre. Qualified 1000BASE-LX is optional.</p>
+        </div>
+        <div class="number-item">
+          <div class="number">3.072 MHz</div>
+          <p class="number-caption">Proposed PCM32 ceiling, subject to endpoint capability and stream admission.</p>
+        </div>
+        <div class="number-item">
+          <div class="number">DSD2048</div>
+          <p class="number-caption">Proposed native DSD rates in the 44.1 kHz family and a separately labelled 48 kHz extension.</p>
+        </div>
+      </div>
+      <p class="prose-note">For stereo, the proposed format table covers PCM and native DSD across the stated rate families, including PCM32 through 3.072 MHz and DSD2048 at 44.1-family rates. The 98.304 MHz DSD2048 rate is a distinct 48 kHz-derived extension. At the highest proposed PCM rate, eight channels use about 816 Mb/s of a 1 Gb/s MAC service under the draft’s packet and Ethernet overhead assumptions. Sixteen channels at that rate exceed the 1G budget. Optional 10G SFP+ (10GBASE-R) serves aggregation and high-density uplinks; a DAC endpoint does not require it. Every endpoint must support the requested format; legacy encoded-audio metadata and ADAT bridging remain separate work.</p>
+    </div>
+  </section>
+  <section class="section section-top" id="jitter">
+    <div class="wrap home-reading">
+      <div>
+        <p class="eyebrow">Audio timing, explained</p>
+        <h2>What is jitter?</h2>
+      </div>
+      <div class="prose">
+        <p>A DAC turns a stream of numbers into an analogue signal. It needs the correct numbers, played at the correct times. Jitter is small variation in that timing: the clock edges arrive a little earlier or later than they should.</p>
+        <p>The numbers can be correct and the conversion timing can still be imperfect. If enough timing error reaches the conversion stage, it can add unwanted noise or distortion. Whether that matters in a particular system depends on how much there is, its pattern and how well the DAC rejects it. A specification sheet saying “low jitter” does not, by itself, tell you what you will hear.</p>
+        <DiagramFigure
+          id="jitter-clock-edges"
+          title="What jitter means"
+          status="Illustrative model"
+          caption="Jitter is variation in clock-edge timing. The shifts are exaggerated for visibility."
+          description={[
+            "The first row has regularly spaced clock edges. The second row shows edges arriving earlier or later than those expected positions.",
+            "This is a timing illustration, not a measured waveform. It specifies no numerical jitter, oscillator phase noise, jitter rejection or audible effect.",
+          ]}
+        />
+        <h3>Is that the same as a late packet?</h3>
+        <p>No. A packet arriving late is a delivery problem. A receiver buffer can hold arriving audio until it is needed, so uneven packet arrival does not have to become uneven playback. But the buffer must contain enough audio. If it runs out, the receiver needs to stop safely; a good clock cannot play samples that have not arrived.</p>
+        <h3>What is O²AT trying to improve?</h3>
+        <p>O²AT puts received audio into a buffer and lets the receiving bridge or DAC read it using its own audio clock. The fibre link delivers the audio; its arrival times do not directly set the conversion rhythm. Fibre also breaks the electrical signal path between the bridges, which can help prevent a ground loop through that connection. Neither measure guarantees a quiet power supply or a good clock inside the receiver.</p>
+        <DiagramFigure
+          id="jitter-receiver-buffer"
+          title="Packet arrival and playback timing"
+          status="Illustrative model"
+          caption="The receiver buffer separates delivery timing from conversion timing while safe margins remain."
+          description={[
+            "Unevenly arriving packets enter the receiver FIFO after validation. The receiver audio clock controls reading buffered audio and conversion cadence.",
+            "A buffer can absorb delivery variation within its capacity and playout deadlines. It cannot supply missing audio samples or remove phase noise in the local clock. Exhausted safe margins require local protection.",
+          ]}
+        />
+        <h3>Will a better cable or a 10 MHz clock fix it?</h3>
+        <p>A sound cable and properly matched optics matter for reliable delivery. Spending more on a cable does not guarantee better conversion timing. An external 10 MHz reference can help equipment agree on long-term rate, if the equipment is designed to use it. It does not automatically make every clock edge cleaner, put every sample at the same instant or produce an audible improvement.</p>
+        <p>O²AT specifies how the link and receiver should behave. A finished bridge still needs measurements to show how much timing error reaches its output. Listening claims need evidence from the actual equipment.</p>
+        <p><a href="/clocking/">Read how the receiver clock, buffer and reference work together →</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top" id="clocking">
+    <div class="wrap home-reading">
+      <div>
+        <p class="eyebrow">Conversion timing</p>
+        <h2>How the receiver sets conversion timing.</h2>
+      </div>
+      <div class="prose">
+        <p>S/P-DIF places timing information in the serial audio waveform. A receiver recovers timing from that waveform and then uses its clock-recovery, PLL or sample-rate-conversion design to produce conversion timing. How much input jitter affects the analogue output depends on that receiver.</p>
+        <p>O²AT instead places audio in packets and writes them into a receiver buffer. The receiver reads that buffer and clocks the converter from its own audio clock. This separates packet arrival time from the DAC’s sample cadence. It does not remove phase noise in the receiver clock, power-supply coupling, FIFO limits or every other source of error.</p>
+        <p>An external 10 MHz reference is optional for ordinary operation and required by the proposed reference tier. Sharing a frequency reference can discipline long-term rate, but does not by itself align sample epochs or prove lower jitter. The receiving design still needs measured clock performance, bounded buffering and safe behaviour when its reference is lost.</p>
+        <p><a href="/clocking/">Read the clocking and recovery requirements →</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap">
+      <p class="eyebrow">Endpoint interfaces</p>
+      <h2>Connecting a source and DAC to the bridges.</h2>
+      <div class="interface-list">
+        <article>
+          <h3>USB is useful, but it is not the optical link</h3>
+          <p>USB Audio connects a computer or streamer to a source bridge, and can also connect a receiving bridge to a DAC. In asynchronous USB Audio, the DAC side reports its ability to accept data so the host can adjust delivery. Results depend on the host controller, driver, endpoint firmware and supported format. USB does not inherently fail, and USB signalling rate is not the same as the DAC’s conversion clock.</p>
+          <p>The v0.2 guide identifies a specific high-rate boundary: stereo PCM32 at 3.072 MHz requires 196.608 Mb/s of USB 2.0 high-speed isochronous payload, the theoretical three-transaction limit with no positive margin for clock error. It also cites one USB implementation limited to two transactions per microframe, which falls short of the highest proposed stereo rates. That example is implementation-specific; it is not a limit for every USB design. A suitable USB 3 ingress remains possible future bridge work, not a demonstrated part of O²AT.</p>
+          <p>A USB cable is copper. Depending on the equipment and isolation design, it can also join grounds or conduct electrical noise. O²AT’s optical section can break that path between the two bridges; USB leads on either side may still connect devices within their respective sides.</p>
+        </article>
+        <article>
+          <h3>I²S over LVDS can be direct, but the connector is not a standard</h3>
+          <p>I²S carries audio and clock signals between digital audio components. LVDS sends those signals as differential pairs. A DAC bridge could use it to avoid another USB receiver stage and expose the converter’s data and timing inputs directly.</p>
+          <p>Many products use an HDMI-shaped socket for this connection, but it is not HDMI signalling and there is no universal external pin assignment. Clock polarity, data lanes, DSD controls, voltage expectations and supported rates vary by manufacturer. A long copper connection also needs careful signal-integrity design; fibre stops at the bridge, not at the DAC silicon.</p>
+          <p><a href="/interfaces/">Manufacturer pinouts, settings and existing optical links →</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top" id="commodity-fibre">
+    <div class="wrap home-reading">
+      <div>
+        <p class="eyebrow">The cable and the interface</p>
+        <h2>Why ordinary fibre can carry so much audio</h2>
+      </div>
+      <div class="prose">
+        <p>The fibre is the path, not the audio format. The SFP modules turn electrical Ethernet data into light and back again. A standard duplex LC patch lead carries that light between them. Mass-produced networking modules and replaceable patch leads provide the physical connection; the bridge electronics decide which audio formats can be sent and played.</p>
+        <p>A cable sold for 8K HDMI is tested for HDMI video and associated data signals. An audio device using the same connector for I²S over LVDS sends a different set of electrical signals. USB Audio Class (UAC) over USB 3 has its own host, device and, for asynchronous audio, feedback requirements. These are three different interfaces, even when their advertised data rates look generous.</p>
+        <p>An O²AT source bridge could accept USB Audio and send the audio samples across fibre. A receiving bridge could feed a DAC through a documented I²S LVDS connection or a suitable USB Audio interface. The fibre does not have to reproduce an HDMI video signal or extend a USB bus to carry the required audio. It carries O²AT frames; the bridges provide the interface conversion.</p>
+        <p>This is why commodity fibre can replace an expensive audio cable in the proposed architecture. It is not a passive cable adaptor, and the proposal does not make an existing DAC compatible by changing its lead. The endpoints still need the correct pinout, clock behaviour and supported audio rates.</p>
+        <p><a href="/interfaces/">Compare the manufacturer interfaces and pin settings →</a></p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top" id="cables">
+    <div class="wrap home-reading">
+      <div>
+        <p class="eyebrow">Cables and system noise</p>
+        <h2>Why do some audio cables cost so much?</h2>
+      </div>
+      <div class="prose">
+        <p>People buy premium USB, coaxial and analogue cables for different reasons: shielding, connector quality, impedance control, mechanical fit, durable construction or a belief that a particular cable changes the sound. Some physical defects and poor grounding arrangements can cause real problems. The size and audibility of an effect depend on the source, receiver and the path by which noise couples into the system.</p>
+        <p>A costly cable cannot correct a weak receiver clock, a poor power supply or a ground-loop design. Nor should a price tag be treated as evidence of an audible benefit. Those claims need controlled listening or electrical measurements with the equipment and conditions stated.</p>
+        <p>O²AT takes a narrower engineering approach: use commodity optical modules and fibre to remove the conductive path across the transport link, then specify clock ownership, buffering and feedback. The proposal makes those behaviours testable. It does not yet provide measurements or prove that a completed product sounds better than a well-designed existing interface.</p>
+      </div>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap">
+      <p class="eyebrow">TOSLINK and O²AT</p>
+      <h2>What changes at the link boundary?</h2>
+      <div class="data-table-wrap home-table" tabindex="0" role="region" aria-label="Scrollable comparison of TOSLINK and O²AT">
+        <table>
+          <caption>Common consumer TOSLINK practice compared with the O²AT v0.2 proposal</caption>
+          <thead><tr><th scope="col">Topic</th><th scope="col">TOSLINK (S/P-DIF)</th><th scope="col">O²AT over SFP</th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row">Medium</th>
+              <td>Usually a red LED, plastic optical fibre and a small square socket.</td>
+              <td>1000BASE-SX at 850 nm over duplex LC glass fibre and standard 1G SFP modules.</td>
+            </tr>
+            <tr>
+              <th scope="row">Audio format</th>
+              <td>Transmitter and receiver determine the supported rates and formats. Stereo PCM at 96 or 192 kHz is common.</td>
+              <td>Defines a proposed PCM32 and packed native DSD envelope, subject to endpoint support and calculated capacity.</td>
+            </tr>
+            <tr>
+              <th scope="row">Conversion clock</th>
+              <td>Timing is embedded in the S/P-DIF signal; receiver design determines clock recovery and subsequent conversion.</td>
+              <td>Packets enter a receiver FIFO; the receiver’s local audio clock controls conversion timing.</td>
+            </tr>
+            <tr>
+              <th scope="row">Feedback</th>
+              <td>One-way audio connection with no general receiver-credit protocol.</td>
+              <td>Duplex fibre carries forward audio/control and return receiver feedback.</td>
+            </tr>
+            <tr>
+              <th scope="row">Electrical isolation</th>
+              <td>The optical ports have no conductive signal path between them.</td>
+              <td>Fibre also provides a non-conductive path across the bridge link; other cables may reconnect grounds.</td>
+            </tr>
+            <tr>
+              <th scope="row">Products</th>
+              <td>Widely installed consumer interface.</td>
+              <td>Would require new source and DAC bridges; no compatible products are currently claimed.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-hint">On a narrow screen, swipe horizontally to read all columns. This comparison describes typical consumer implementations, not every device or IEC 60958 extension.</p>
+    </div>
+  </section>
+  <section class="section section-top architecture-section">
+    <div class="wrap">
+      <p class="eyebrow">Proposed system</p>
+      <h2>Where the optical link sits in the audio chain.</h2>
+      <p class="section-lead">USB and I²S are endpoint interfaces. O²AT defines the framed link between bridges and keeps the receiver in control of conversion timing.</p>
+      <DiagramFigure
+        id="architecture"
+        title="O²AT system architecture"
+        status="Current v0.2 explanation"
+        caption="Audio delivery, receiver credits and conversion timing have separate roles."
+        description={[
+          "A computer or streamer supplies USB Audio to an O²AT source bridge. A qualified full-duplex 1G optical Ethernet link connects its matched SFP modules to the receiver bridge. Audio and forward control use Fibre A; cumulative receiver credits and status return on Fibre B.",
+          "The receiver validates frames and buffers audio before delivering I²S LVDS under a defined pinout or USB Audio to a DAC/DDC. The receiver audio clock controls FIFO reads and conversion timing. A reference-tier 10 MHz input is distinct from ordinary local-clock operation.",
+          "Common frequency discipline is not a common sample epoch. The optical link has no conductive path; separate clock, USB, analogue, earth or power connections can join chassis electrically.",
+        ]}
+      />
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap">
+      <h2>O²AT Type 1 and Type 2</h2>
+      <p class="section-lead">Type 1 uses duplex Ethernet and receiver credits. The two proposed Type 2 profiles add an independent optical reference path.</p>
+      <div class="topology-grid">
+        <article class="topology-card">
+          <p class="topology-label">TYPE 1 · BASELINE</p>
+          <h3>Duplex audio and receiver credits</h3>
+          <p>A 1G SFP pair carries audio and return control directly or through a qualified Layer 2 switch. Local conversion timing can be disciplined by a 10 MHz reference.</p>
+          <a href="/architecture/#type-1">Type 1 architecture →</a>
+        </article>
+        <article class="topology-card">
+          <p class="topology-label">TYPE 2A · PROPOSED</p>
+          <h3>Single-SFP reverse clocking</h3>
+          <p>The DAC sends a repeating coded reference to the transport over the return fibre. Clock-only operation needs a defined runtime control path.</p>
+          <a href="/architecture/#type-2a">Type 2A architecture →</a>
+        </article>
+        <article class="topology-card">
+          <p class="topology-label">TYPE 2B · PROPOSED</p>
+          <h3>Dual-SFP forward clocking</h3>
+          <p>A second optical port carries the clock reference towards the DAC, independently of the duplex Ethernet audio and control link.</p>
+          <a href="/architecture/#type-2b">Type 2B architecture →</a>
+        </article>
+      </div>
+      <p class="section-lead"><a href="/architecture/#interface-matrix">Compare the three profiles with TOSLINK, USB and I²S →</a></p>
+      <p class="section-lead"><a href="/interfaces/#audio-over-ip">Compare audio-over-IP transport and clocking</a>.</p>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap">
+      <h2>Review the open engineering proposal</h2>
+      <p class="section-lead">FPGA designers, DAC manufacturers and audio engineers can review the framing, capacity admission, proposed Type 2 optical carrier and reference hardware validation. Include a specification section, evidence and any compatibility effect in a <a href="https://github.com/o2at-org/o2at/issues/new/choose">GitHub review issue</a>. <a href="/contribute/">Read the contribution guide</a>.</p>
+    </div>
+  </section>
+  <section class="section section-top">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Read the engineering draft</p>
+        <h2>Review the requirements and calculations.</h2>
+        <p class="section-lead">O²AT v0.2 is open for technical review. It is a proposal, not a ratified standard or product announcement.</p>
+      </div>
+      <ul class="link-list">
+        <li><a href="/downloads/O2AT_v0.2_Whitepaper.pdf"><span>O²AT v0.2 reference guide (PDF)</span><span>PDF ↗</span></a></li>
+        <li><a href="/how-it-works/"><span>Frames, buffers and receiver feedback</span><span>01 ↗</span></a></li>
+        <li><a href="/clocking/"><span>Clock modes, holdover and recovery</span><span>02 ↗</span></a></li>
+        <li><a href="/explore/"><span>Calculate link capacity</span><span>03 ↗</span></a></li>
+        <li><a href="/build-and-test/"><span>Prototype and conformance work</span><span>04 ↗</span></a></li>
+      </ul>
+    </div>
+  </section>
 </BaseLayout>

@@ -1,17 +1,35 @@
-:root {
-  color-scheme: light;
-  --paper: #f5f7f7;
-  --surface: #fff;
-  --ink: #14272d;
-  --muted: #52666c;
-  --line: #d9e2e3;
-  --accent: #087b83;
-  --accent-strong: #075e67;
-  --soft: #e8f0f0;
-  --signal-audio: #087b83;
-  --signal-credit: #bd6a27;
-  --signal-clock: #4555a0;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
-  --measure: 72rem;
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
 }
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f5f7f7, #0b0e14);
+  --surface: light-dark(#fff, #111827);
+  --ink: light-dark(#14272d, #f3f4f6);
+  --muted: light-dark(#52666c, #b6c3d5);
+  --text-secondary: light-dark(#344950, #d0dae8);
+  --line: light-dark(#d9e2e3, #334156);
+  --control-border: light-dark(#6e858c, #6c819d);
+  --accent: light-dark(#087b83, #38bdf8);
+  --accent-strong: light-dark(#075e67, #7dd3fc);
+  --soft: light-dark(#e8f0f0, #1b2637);
+  --signal-audio: light-dark(#087b83, #38bdf8);
+  --signal-credit: light-dark(#8a501b, #f59e0b);
+  --signal-clock: light-dark(#4555a0, #10b981);
+  --wordmark-ink: light-dark(#000, #fff);
+  --fifo-risk: light-dark(#f1dddd, #432c37);
+  --fifo-safe: light-dark(#e5efee, #233547);
+  --fifo-fill: light-dark(#087b8399, #38bdf899);
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --measure: 1120px;
+  --gutter: 24px;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

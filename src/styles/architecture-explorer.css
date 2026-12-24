@@ -1,0 +1,150 @@
+.architecture-explorer {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  max-width: 1120px;
+  color: var(--ink);
+  border-radius: 12px;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+.explorer-heading h2 {
+  margin: 0.15rem 0 0.5rem;
+}
+.explorer-heading p:last-child {
+  max-width: 70ch;
+  color: var(--text-secondary);
+  margin: 0.2rem 0 1rem;
+}
+.explorer-modes,
+.explorer-formats,
+.explorer-inspect-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  display: flex;
+}
+.explorer-modes {
+  margin-bottom: 0.8rem;
+}
+.explorer-formats {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 0.7rem;
+}
+.explorer-formats > span {
+  color: var(--muted);
+  margin-right: 0.3rem;
+  font-size: 0.85rem;
+}
+.architecture-explorer button {
+  font: inherit;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  min-height: 44px;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+}
+.architecture-explorer button:hover,
+.architecture-explorer button[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: var(--soft);
+}
+.architecture-explorer button:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+.explorer-rate {
+  font-family: var(--mono);
+  color: var(--text-secondary);
+  margin: 0.9rem 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.explorer-drawing {
+  background: #0b0e14;
+  border: 1px solid #334156;
+  border-radius: 10px;
+  min-height: 220px;
+  overflow: hidden;
+}
+.explorer-drawing svg,
+.explorer-drawing img {
+  width: 100%;
+  height: auto;
+  margin: auto;
+  display: block;
+}
+.explorer-drawing svg text {
+  font-family: var(--sans);
+}
+.explorer-drawing svg .mono {
+  font-family: var(--mono);
+}
+.explorer-drawing .explorer-narrow {
+  display: none;
+}
+.explorer-drawing svg [data-part] {
+  cursor: pointer;
+}
+.explorer-drawing svg [data-part]:hover rect {
+  stroke-width: 2.5px;
+}
+.explorer-inspector {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+  border-radius: 8px;
+  margin-top: 0.9rem;
+  padding: 1rem 1.2rem;
+}
+.explorer-inspector h3 {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 1.1rem;
+}
+.explorer-inspector p:not(.explorer-status) {
+  color: var(--text-secondary);
+  margin: 0.3rem 0 0.9rem;
+  line-height: 1.55;
+}
+.explorer-status {
+  color: var(--muted);
+  margin: 0;
+  font-size: 0.78rem;
+}
+.explorer-scope {
+  color: var(--text-secondary);
+  margin: 1rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+@media (width<=760px) {
+  .architecture-explorer {
+    padding: 1rem;
+  }
+  .architecture-explorer :is(.explorer-heading p, .explorer-rate, .explorer-inspector p, .explorer-scope) {
+    text-align: left !important;
+    hyphens: none !important;
+  }
+  .explorer-modes button,
+  .explorer-formats button {
+    flex: auto;
+  }
+  .explorer-drawing {
+    min-height: 0;
+  }
+  .explorer-drawing .explorer-wide {
+    display: none;
+  }
+  .explorer-drawing .explorer-narrow {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .architecture-explorer svg * {
+    animation: none !important;
+  }
+}

@@ -1,49 +1,214 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import DiagramFigure from '../components/DiagramFigure.astro';
 ---
-<BaseLayout title="Explore the engineering model" description="Calculate O2AT v0.2 occupied Ethernet wire rate and explore an illustrative receiver clock, FIFO and credit model.">
-  <div class="wrap page-intro"><p class="eyebrow">Explore · analytical tools</p><h1>Change the inputs. See the budget move.</h1><p class="lead">The bandwidth calculator applies v0.2 packetisation and Ethernet overhead. The FIFO lab illustrates finite-buffer behaviour and cumulative credit semantics. Neither tool represents measured O2AT hardware.</p></div>
-  <section class="section" id="bandwidth"><div class="wrap"><p class="eyebrow">01 · Occupied wire rate</p><h2>Bandwidth calculator</h2><p class="lead">PCM uses sample groups per second. DSD uses 32-bit groups per channel. Rates are exact integer hertz in the calculation; rounding happens only for display.</p>
-    <form id="bandwidth-form" class="lab-grid" aria-describedby="bandwidth-qualifier">
-      <div class="panel">
-        <div class="field"><label for="format">Audio representation</label><select id="format"><option value="pcm">PCM32 container</option><option value="dsd">Native packed DSD</option></select></div>
-        <div class="field"><label for="rate">Per-channel rate (Hz)</label><input id="rate" type="number" min="1" max="9007199254740991" step="1" value="48000" inputmode="numeric" required><small>Examples: PCM 48,000 or 3,072,000; DSD 90,316,800 bits/s.</small></div>
-        <div class="field-row"><div class="field"><label for="channels">Channels</label><input id="channels" type="number" min="2" max="32" step="1" value="2" required></div><div class="field"><label for="link">MAC service</label><select id="link"><option value="1">1G · 1.000 Gb/s</option><option value="10">10G · 10.000 Gb/s</option></select></div></div>
-        <div class="field-row"><div class="field"><label for="target">Packet target (µs)</label><input id="target" type="number" min="1" max="1000000" step="1" value="125"></div><div class="field"><label for="admission">Admission ceiling</label><select id="admission"><option value="85">85%</option><option value="80">80%</option></select></div></div>
-        <div class="field"><label><input id="vlan" type="checkbox" checked> Include one VLAN tag</label></div>
-      </div>
-      <div class="panel" aria-live="polite" aria-atomic="true">
-        <p id="result-summary" class="help"></p><p class="eyebrow">Forward audio stream</p><div id="wire-rate" class="result-primary">—</div><p id="wire-util" class="result-label">—</p>
-        <meter id="meter" class="meter" min="0" max="100" value="0" aria-label="Occupied link utilisation" aria-valuetext="0 percent of MAC service"></meter><p id="admission-result" class="admission"></p><p id="group-warning" class="help" role="status"></p>
-        <div class="result-grid"><div class="result-tile"><strong id="raw-rate">—</strong><span>raw audio payload rate</span></div><div class="result-tile"><strong id="headroom">—</strong><span>headroom to admission ceiling</span></div><div class="result-tile"><strong id="mac-capacity">—</strong><span>available MAC service</span></div><div class="result-tile"><strong id="unused-capacity">—</strong><span>unused capacity at this rate</span></div><div class="result-tile"><strong id="payload">—</strong><span>audio payload per packet</span></div><div class="result-tile"><strong id="o2at-header">—</strong><span>O2AT protocol header per packet</span></div><div class="result-tile"><strong id="ethernet-overhead">—</strong><span>Ethernet overhead and padding per packet</span></div><div class="result-tile"><strong id="wire-bytes">—</strong><span>occupied byte-times per packet</span></div><div class="result-tile"><strong id="groups">—</strong><span>groups per packet</span></div><div class="result-tile"><strong id="interval">—</strong><span>packet interval, not playback latency</span></div></div>
-        <div id="bandwidth-qualifier" class="lab-qualifier">Assumes minimum Ethernet padding and one optional VLAN tag. Occupied time includes MAC header, FCS, preamble/SFD and inter-frame gap. The calculation compares with MAC service, not optical line rate. Reverse-direction credits are separate. Admission does not guarantee switch latency or endpoint support.</div>
-      </div>
-    </form>
-  </div></section>
-  <section class="section section-top" id="clock-lab"><div class="wrap"><p class="eyebrow">02 · Receiver timing</p><h2>Clock and FIFO laboratory</h2><p class="lead">An illustrative deterministic rate model. Choose an elastic source, a common-frequency live source, or an independent fixed-rate source and inspect the effect on finite buffer occupancy.</p>
-    <div class="lab-grid clock-lab-grid">
-      <div class="panel">
-        <div class="field"><label for="source-mode">Source behaviour</label><select id="source-mode"><option value="elastic">Receiver-paced elastic source</option><option value="common-reference">Common-reference live source</option><option value="independent-fixed" selected>Independent fixed-rate live source</option></select></div>
-        <div class="field"><label for="group-rate">Sample group rate</label><select id="group-rate"><option value="48000">48,000 groups/s · stereo PCM48</option><option value="2822400">2,822,400 groups/s · high rate</option><option value="3072000" selected>3,072,000 groups/s · extreme rate</option></select></div>
-        <div class="field"><label for="ppm">Relative producer mismatch (ppm)</label><input id="ppm" type="number" min="-500" max="500" step="1" value="50"><small>Positive fills the FIFO; negative drains it.</small></div>
-        <div class="field"><label for="margin-ms">Available one-sided FIFO margin (ms)</label><input id="margin-ms" type="number" min="0.1" max="20" step="0.1" value="1"></div>
-        <div class="field"><label for="seed">Packet timing seed</label><input id="seed" type="number" min="1" max="2147483647" step="1" value="27191"></div>
-        <div class="lab-controls"><button id="play" class="plain-button" type="button" aria-pressed="false">Play</button><button id="reset" class="plain-button" type="button">Reset</button><button id="lose-reference" class="plain-button" type="button">Simulate reference loss</button></div>
-        <div class="lab-controls"><button id="copy-scenario" class="plain-button" type="button">Copy scenario link</button><span id="copy-status" class="help" role="status"></span></div><input id="scenario-url" class="scenario-readout" type="text" aria-label="Shareable scenario URL" readonly hidden>
-      </div>
-      <div class="panel" aria-live="polite" aria-atomic="true">
-        <div class="field-row"><p><span class="eyebrow">Simulation time</span><br><strong id="clock-now" class="mono">0.0 s</strong> <span id="simulation-state" class="help">Paused</span></p><p><span class="eyebrow">Analytical margin</span><br><strong id="time-to-margin" class="mono">—</strong></p></div>
-        <div class="fifo-track"><progress id="fifo-level" class="fifo-level" max="100" value="50" aria-label="FIFO occupancy"></progress></div><p class="help">Lower / upper boundaries are protection limits, not audible-quality thresholds.</p>
-        <div class="result-grid"><div class="result-tile"><strong id="producer-rate">—</strong><span>producer rate</span></div><div class="result-tile"><strong id="receiver-rate">—</strong><span>receiver conversion-read rate</span></div><div class="result-tile"><strong id="occupancy">—</strong><span>FIFO occupancy</span></div><div class="result-tile"><strong id="backlog">—</strong><span>upstream capture backlog in this model</span></div></div>
-        <p id="clock-state" class="status-note clock-status">OPEN</p><p id="clock-reason" class="help"></p>
-        <div class="state-row" aria-label="Clock lifecycle"><span id="state-OPEN" class="state-pill">OPEN</span><span id="state-CLOCK_VALID" class="state-pill">CLOCK_VALID</span><span id="state-PREFILL" class="state-pill">PREFILL</span><span id="state-RUNNING" class="state-pill">RUNNING</span><span id="state-HOLDOVER" class="state-pill">HOLDOVER</span><span id="state-MUTE_ABORT" class="state-pill">MUTE / ABORT</span></div>
-        <p class="help">Seeded illustrative packet arrival offsets (milliseconds, ±3% around a 125 µs interval):</p><p id="packet-times" class="scenario-readout"></p>
-        <p class="lab-qualifier">This is an illustrative buffer and rate-control model. It does not model oscillator phase noise, PLL transfer functions, analogue coupling or audibility, and it is not measured O2AT hardware performance.</p>
-        <p class="lab-qualifier">Packet arrival is causal. Data in flight remain included in cumulative sent-end limits. This simplified lab illustrates rate drift and credit bounds; it is not a complete wire-protocol simulator.</p>
+<BaseLayout title="Explore the engineering model" description="Calculate O²AT v0.2 occupied Ethernet wire rate and explore an illustrative receiver clock, FIFO and credit model.">
+  <header class="o2at-page-hero page-intro wrap">
+    <p class="eyebrow">Analytical and illustrative tools</p>
+    <h1>Bandwidth and clocking tools</h1>
+    <p class="lead">Calculate packetised bandwidth and examine how finite buffers respond to rate mismatch and cumulative credits. These tools illustrate the v0.2 model; they do not report measured O²AT hardware performance.</p>
+    <div class="actions">
+      <a class="button" href="#bandwidth">Calculate bandwidth</a>
+      <a class="button secondary" href="#clock-lab">Explore clocking</a>
+    </div>
+  </header>
+  <section class="section" id="bandwidth">
+    <div class="wrap">
+      <p class="eyebrow">01 · Occupied wire rate</p>
+      <h2>Bandwidth calculator</h2>
+      <p class="lead">PCM uses sample groups per second. DSD uses 32-bit groups per channel. Rates are exact integer hertz in the calculation; rounding happens only for display.</p>
+      <DiagramFigure
+        id="bandwidth-bar"
+        file="model-bandwidth-bar"
+        title="How the bandwidth budget is counted"
+        status="Illustrative model"
+        caption="Static explanation. The calculator above uses its current inputs and exact integer/rational arithmetic."
+        description={[
+          "For channels C, groups per second r and packetisation target T: G_capacity = floor(1440 / (4C)); G_deadline = max(1, floor(rT)); G is the smaller limit; audio payload P = 4CG. For DSD, r is bit rate divided by 32.",
+          "Occupied untagged byte times W = 38 + max(46, 12 + P); tagged W = 42 + max(42, 12 + P). Occupied bit rate is 8Wr/G. Utilisation divides by the 1G or 10G MAC service rate, never the 1.25 GBd optical line rate.",
+          "The budget includes minimum Ethernet padding, preamble/SFD and the inter-frame gap. Reverse-direction receiver credits remain separate. Packet interval is not total playback latency, and admission is not a switch-latency guarantee.",
+        ]}
+      />
+      <form id="bandwidth-form" class="lab-grid" aria-describedby="bandwidth-qualifier">
+        <div class="panel">
+          <div class="field">
+            <label for="format">Audio representation</label>
+            <select id="format"><option value="pcm">PCM32 container</option><option value="dsd">Native packed DSD</option></select>
+          </div>
+          <div class="field">
+            <label for="rate">Per-channel rate (Hz)</label>
+            <input id="rate" type="number" min="1" max="9007199254740991" step="1" value="48000" inputmode="numeric" required>
+            <small>Examples: PCM 48,000 or 3,072,000; DSD 90,316,800 bits/s.</small>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="channels">Channels</label><input id="channels" type="number" min="2" max="32" step="1" value="2" required></div>
+            <div class="field">
+              <label for="link">MAC service</label>
+              <select id="link"><option value="1">1G · 1.000 Gb/s</option><option value="10">10G · 10.000 Gb/s</option></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="target">Packet target (µs)</label><input id="target" type="number" min="1" max="1000000" step="1" value="125"></div>
+            <div class="field">
+              <label for="admission">Admission ceiling</label>
+              <select id="admission"><option value="85">85%</option><option value="80">80%</option></select>
+            </div>
+          </div>
+          <div class="field"><label><input id="vlan" type="checkbox" checked> Include one VLAN tag</label></div>
+        </div>
+        <div class="panel" aria-live="polite" aria-atomic="true">
+          <p id="result-summary" class="help"></p>
+          <p class="eyebrow">Forward audio stream</p>
+          <div id="wire-rate" class="result-primary">—</div>
+          <p id="wire-util" class="result-label">—</p>
+          <meter id="meter" class="meter" min="0" max="100" value="0" aria-label="Occupied link utilisation" aria-valuetext="0 percent of MAC service"></meter>
+          <p id="admission-result" class="admission"></p>
+          <p id="group-warning" class="help" role="status"></p>
+          <div class="result-grid">
+            <div class="result-tile"><strong id="raw-rate">—</strong><span>raw audio payload rate</span></div>
+            <div class="result-tile"><strong id="headroom">—</strong><span>headroom to admission ceiling</span></div>
+            <div class="result-tile"><strong id="mac-capacity">—</strong><span>available MAC service</span></div>
+            <div class="result-tile"><strong id="unused-capacity">—</strong><span>unused capacity at this rate</span></div>
+            <div class="result-tile"><strong id="payload">—</strong><span>audio payload per packet</span></div>
+            <div class="result-tile"><strong id="o2at-header">—</strong><span>O²AT protocol header per packet</span></div>
+            <div class="result-tile"><strong id="ethernet-overhead">—</strong><span>Ethernet overhead and padding per packet</span></div>
+            <div class="result-tile"><strong id="wire-bytes">—</strong><span>occupied byte-times per packet</span></div>
+            <div class="result-tile"><strong id="groups">—</strong><span>groups per packet</span></div>
+            <div class="result-tile"><strong id="interval">—</strong><span>packet interval, not playback latency</span></div>
+          </div>
+          <div id="bandwidth-qualifier" class="lab-qualifier">Assumes minimum Ethernet padding and one optional VLAN tag. Occupied time includes MAC header, FCS, preamble/SFD and inter-frame gap. The calculation compares with MAC service, not optical line rate. Reverse-direction credits are separate. Admission does not guarantee switch latency or endpoint support.</div>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section class="section section-top" id="clock-lab">
+    <div class="wrap">
+      <p class="eyebrow">02 · Receiver timing</p>
+      <h2>Clock and FIFO laboratory</h2>
+      <p class="lead">An illustrative deterministic rate model. Choose an elastic source, a common-frequency live source, or an independent fixed-rate source and inspect the effect on finite buffer occupancy.</p>
+      <DiagramFigure
+        id="fifo-occupancy"
+        file="model-fifo-occupancy"
+        title="Finite FIFO margin under rate mismatch"
+        status="Illustrative model"
+        caption="Static analytical example: occupancy change relative to its starting level, expressed as audio time."
+        description={[
+          "producer_rate = receiver_rate × (1 + ppm / 1,000,000). Q(t) = Q(0) + (producer_rate − receiver_rate) × t. Positive mismatch fills the FIFO or creates upstream capture backlog; negative mismatch drains it.",
+          "A one-sided 1 millisecond available margin at 50 ppm mismatch lasts 20 seconds without correction. Packet phase, network delay, processing reserve and packetisation affect actual first-failure time.",
+          "Credits regulate permission to send. They do not alter an independent, unpausable live producer’s physical clock. This static plot does not use the current laboratory state.",
+        ]}
+      />
+      <DiagramFigure
+        id="clock-state-row"
+        file="model-clock-state-row"
+        title="How to read the clock laboratory"
+        status="Illustrative model"
+        caption="Static explanatory view of the model labels. It does not replace the live state readout or implement the complete wire protocol."
+        description={[
+          "The laboratory labels separate OPEN clock preparation, CLOCK_VALID, PREFILL and RUNNING. These illustrate timing and buffer conditions, not a complete set of protocol states.",
+          "In the actual protocol, START acknowledgement and initial receiver credits precede audio transmission; agreed prefill or the complete-short-stream condition precedes playout.",
+          "HOLDOVER is continued playback only within valid conversion timing and declared finite time and FIFO margins. Invalid timing or exhausted safe margins causes local protection. STATUS cannot delay protection or authorise restart.",
+        ]}
+      />
+      <div class="lab-grid clock-lab-grid">
+        <div class="panel">
+          <div class="field">
+            <label for="source-mode">Source behaviour</label>
+            <select id="source-mode">
+              <option value="elastic">Receiver-paced elastic source</option>
+              <option value="common-reference">Common-reference live source</option>
+              <option value="independent-fixed" selected>Independent fixed-rate live source</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="group-rate">Sample group rate</label>
+            <select id="group-rate">
+              <option value="48000">48,000 groups/s · stereo PCM48</option>
+              <option value="2822400">2,822,400 groups/s · high rate</option>
+              <option value="3072000" selected>3,072,000 groups/s · extreme rate</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ppm">Relative producer mismatch (ppm)</label>
+            <input id="ppm" type="number" min="-500" max="500" step="1" value="50">
+            <small>Positive fills the FIFO; negative drains it.</small>
+          </div>
+          <div class="field">
+            <label for="margin-ms">Available one-sided FIFO margin (ms)</label>
+            <input id="margin-ms" type="number" min="0.1" max="20" step="0.1" value="1">
+          </div>
+          <div class="field"><label for="seed">Packet timing seed</label><input id="seed" type="number" min="1" max="2147483647" step="1" value="27191"></div>
+          <div class="lab-controls">
+            <button id="play" class="plain-button" type="button" aria-pressed="false">Play</button>
+            <button id="reset" class="plain-button" type="button">Reset</button>
+            <button id="lose-reference" class="plain-button" type="button">Simulate reference loss</button>
+          </div>
+          <div class="lab-controls">
+            <button id="copy-scenario" class="plain-button" type="button">Copy scenario link</button>
+            <span id="copy-status" class="help" role="status"></span>
+          </div>
+          <input id="scenario-url" class="scenario-readout" type="text" aria-label="Shareable scenario URL" readonly hidden>
+        </div>
+        <div class="panel" aria-live="polite" aria-atomic="true">
+          <div class="field-row">
+            <p><span class="eyebrow">Simulation time</span><br><strong id="clock-now" class="mono">0.0 s</strong> <span id="simulation-state" class="help">Paused</span></p>
+            <p><span class="eyebrow">Analytical margin</span><br><strong id="time-to-margin" class="mono">—</strong></p>
+          </div>
+          <div class="fifo-track"><progress id="fifo-level" class="fifo-level" max="100" value="50" aria-label="FIFO occupancy"></progress></div>
+          <p class="help">Lower / upper boundaries are protection limits, not audible-quality thresholds.</p>
+          <div class="result-grid">
+            <div class="result-tile"><strong id="producer-rate">—</strong><span>producer rate</span></div>
+            <div class="result-tile"><strong id="receiver-rate">—</strong><span>receiver conversion-read rate</span></div>
+            <div class="result-tile"><strong id="occupancy">—</strong><span>FIFO occupancy</span></div>
+            <div class="result-tile"><strong id="backlog">—</strong><span>upstream capture backlog in this model</span></div>
+          </div>
+          <p id="clock-state" class="status-note clock-status">OPEN</p>
+          <p id="clock-reason" class="help"></p>
+          <div class="state-row" aria-label="Clock lifecycle">
+            <span id="state-OPEN" class="state-pill">OPEN</span>
+            <span id="state-CLOCK_VALID" class="state-pill">CLOCK_VALID</span>
+            <span id="state-PREFILL" class="state-pill">PREFILL</span>
+            <span id="state-RUNNING" class="state-pill">RUNNING</span>
+            <span id="state-HOLDOVER" class="state-pill">HOLDOVER</span>
+            <span id="state-MUTE_ABORT" class="state-pill">MUTE / ABORT</span>
+          </div>
+          <p class="help">Seeded illustrative packet arrival offsets (milliseconds, ±3% around a 125 µs interval):</p>
+          <p id="packet-times" class="scenario-readout"></p>
+          <p class="lab-qualifier">This is an illustrative buffer and rate-control model. It does not model oscillator phase noise, PLL transfer functions, analogue coupling or audibility, and it is not measured O²AT hardware performance.</p>
+          <p class="lab-qualifier">Packet arrival is causal. Data in flight remain included in cumulative sent-end limits. This simplified lab illustrates rate drift and credit bounds; it is not a complete wire-protocol simulator.</p>
+        </div>
       </div>
     </div>
-  </div></section>
-  <section class="section section-top" id="packet-inspector"><div class="wrap split"><div><p class="eyebrow">03 · Header example</p><h2>A packet, byte by byte.</h2><p class="lead">The v0.2 paper’s worked 12-byte header is shown with its session counter and sequence field.</p></div><div class="panel"><pre id="packet-hex" class="scenario-readout"></pre><p id="packet-fields" class="help"></p><p id="credit-permission" class="scenario-readout"></p><p class="help">This is a labelled example from the draft, not a captured O2AT hardware packet.</p></div></div></section>
+  </section>
+  <section class="section section-top" id="packet-inspector">
+    <div class="wrap">
+      <DiagramFigure
+        id="packet-inspector"
+        file="model-packet-inspector"
+        title="The draft’s worked AUDIO header"
+        status="Current v0.2 explanation"
+        caption="Static 12-byte example: 6f 32 61 74 20 b4 12 34 56 78 00 00."
+        description={[
+          "Bytes 0–3 are ASCII o2at magic (0x6f326174). Byte 4 is version_type 0x20: wire version 2, packet type 0 AUDIO. Byte 5 is count 0xb4: 180 sample/block groups.",
+          "Bytes 6–9 are the example session identifier 0x12345678. Bytes 10–11 are sequence number 0. Audio format is carried by the negotiated OPEN context, not by an invented flags or format field in this header.",
+          "This static diagram explains the fields; it does not present a captured hardware transaction or the live calculator’s numerical state.",
+        ]}
+      />
+    </div>
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">03 · Header example</p>
+        <h2>A packet, byte by byte.</h2>
+        <p class="lead">The v0.2 paper’s worked 12-byte header is shown with its session counter and sequence field.</p>
+      </div>
+      <div class="panel">
+        <pre id="packet-hex" class="scenario-readout"></pre>
+        <p id="packet-fields" class="help"></p>
+        <p id="credit-permission" class="scenario-readout"></p>
+        <p class="help">This is a labelled example from the draft, not a captured O²AT hardware packet.</p>
+      </div>
+    </div>
+  </section>
   <script>
     import { mountExplore } from '../client/explore.ts';
     mountExplore();

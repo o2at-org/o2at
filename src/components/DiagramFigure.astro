@@ -1,0 +1,42 @@
+---
+import '../styles/diagram-figure.css';
+import { inlineSvg } from '../lib/inlineSvg.ts';
+
+interface Props {
+  /** Unique on the page. Also the file name, unless `file` is given. */
+  id: string;
+  title: string;
+  status: string;
+  caption: string;
+  /** One entry per paragraph of the text description. */
+  description: string[];
+  /** Path under /diagrams/ without the extension. A "-mobile" version must sit beside it. */
+  file?: string;
+  /** Editable source offered beside the SVG download. */
+  source?: string;
+}
+
+const { id, title, status, caption, description, file = id, source } = Astro.props;
+const uid = `${Astro.url.pathname.replaceAll('/', '-')}-${id}`;
+const wide = `/diagrams/${file}.svg`;
+const narrow = `/diagrams/${file}-mobile.svg`;
+---
+<figure class="o2at-figure" data-diagram-id={id} aria-labelledby={`${uid}-heading`}>
+  <header class="o2at-figure-heading">
+    <div><p class="o2at-figure-status">{status}</p><h3 id={`${uid}-heading`}>{title}</h3></div>
+    <button type="button" class="o2at-expand" data-action="expand" hidden aria-label={`Expand diagram: ${title}`}>Expand diagram</button>
+  </header>
+  <div class="o2at-diagram-stage" data-title={title}>
+    <div data-export={wide} class="o2at-wide"><Fragment set:html={inlineSvg(wide, `${uid}-wide`)} /></div>
+    <div class="o2at-narrow" data-export={narrow}><Fragment set:html={inlineSvg(narrow, `${uid}-narrow`)} /></div>
+  </div>
+  <figcaption>
+    <p class="o2at-diagram-caption">{caption}</p>
+    <p class="o2at-diagram-links"><a href={wide} download>Download SVG</a>{source && <> · <a href={source} download>Editable source</a></>}</p>
+  </figcaption>
+  <details class="o2at-diagram-description"><summary>Read the diagram description</summary><ol>{description.map(item => <li>{item}</li>)}</ol></details>
+</figure>
+<script>
+  import { mountDiagramViewer } from '../client/diagramViewer.ts';
+  mountDiagramViewer();
+</script>

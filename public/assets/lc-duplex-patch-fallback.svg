@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" role="img" aria-labelledby="title desc">
+  <title id="title">LC-to-LC duplex fibre patch cable schematic</title>
+  <desc id="desc">A one metre duplex glass-fibre lead with LC connectors at both ends.</desc>
+  <rect width="1000" height="700" fill="#eef2f1"/>
+  <path d="M185 340c0-225 630-225 630 0s-630 225-630 0" fill="none" stroke="#087b83" stroke-width="24"/>
+  <path d="M105 290h110v100H105zM785 290h110v100H785z" fill="#dce5e5" stroke="#263b40" stroke-width="9"/>
+  <path d="M95 310h35v60H95zm70 0h35v60h-35zm690 0h35v60h-35zm70 0h35v60h-35z" fill="#263b40"/>
+  <circle cx="110" cy="330" r="8" fill="#087b83"/><circle cx="180" cy="330" r="8" fill="#087b83"/>
+  <circle cx="820" cy="330" r="8" fill="#087b83"/><circle cx="890" cy="330" r="8" fill="#087b83"/>
+  <text x="500" y="615" text-anchor="middle" font-family="Arial,sans-serif" font-size="32" fill="#263b40">1 m · LC duplex glass fibre</text>
+</svg>

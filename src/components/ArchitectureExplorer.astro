@@ -1,0 +1,45 @@
+---
+import '../styles/architecture-explorer.css';
+---
+<section class="architecture-explorer" id="topology-explorer" aria-labelledby="topology-explorer-title">
+  <div class="explorer-heading">
+    <p class="eyebrow">Interactive architecture view</p>
+    <h2 id="topology-explorer-title">Trace the optical paths</h2>
+    <p>Choose a link arrangement and a stereo format. The drawing shows which direction each signal travels; the calculated load applies to the audio link only.</p>
+  </div>
+  <div class="explorer-modes" role="group" aria-label="Optical link arrangement">
+    <button type="button" data-mode="type1-local" aria-pressed="true">Type 1, local clock</button>
+    <button type="button" data-mode="type1-reference" aria-pressed="false">Type 1, shared reference</button>
+    <button type="button" data-mode="type1-switch" aria-pressed="false">Type 1, switched</button>
+    <button type="button" data-mode="type2a" aria-pressed="false">Type 2A, reverse reference</button>
+    <button type="button" data-mode="type2b" aria-pressed="false">Type 2B, forward reference</button>
+  </div>
+  <div class="explorer-formats" role="group" aria-label="Stereo format for capacity calculation">
+    <span>Example format</span>
+    <button type="button" data-format="pcm192" aria-pressed="true">PCM 24/192</button>
+    <button type="button" data-format="pcm1536" aria-pressed="false">PCM 32/1,536</button>
+    <button type="button" data-format="pcm3072" aria-pressed="false">PCM 32/3,072</button>
+    <button type="button" data-format="dsd1024" aria-pressed="false">Native DSD1024</button>
+    <button type="button" data-format="dsd2048" aria-pressed="false">Native DSD2048</button>
+  </div>
+  <p class="explorer-rate" data-rate aria-live="polite">Select a format to calculate its occupied 1G MAC capacity.</p>
+  <div class="explorer-drawing" data-drawing aria-label="Optical paths for the selected arrangement">
+    <img src="/diagrams/optical-type-1.svg" alt="Type 1 optical audio travels to the DAC; receiver credits return to the transport.">
+  </div>
+  <div class="explorer-inspector" aria-live="polite">
+    <p class="explorer-status" data-status>Baseline arrangement, based on v0.2</p>
+    <h3 data-detail-title>Type 1 with a local DAC clock</h3>
+    <p data-detail>Audio travels from the transport to the DAC. Cumulative receiver credits return over the other fibre. The DAC's local oscillator sets conversion timing.</p>
+    <div class="explorer-inspect-actions" role="group" aria-label="Inspect a part of the arrangement">
+      <button type="button" data-part="source">Source</button>
+      <button type="button" data-part="paths">Signal paths</button>
+      <button type="button" data-part="receiver">DAC</button>
+      <button type="button" data-part="reference">Reference</button>
+    </div>
+  </div>
+  <p class="explorer-scope">The figures describe the proposed electrical and optical arrangements. They are not measurements of a working O²AT endpoint. Capacity assumes two channels, a 32-bit PCM transport container, one VLAN tag and a 125 µs packet target. <a href="/explore/#bandwidth">Change the assumptions in the bandwidth calculator</a>.</p>
+</section>
+<script>
+  import { mountArchitectureExplorer } from '../client/architectureExplorer.ts';
+  mountArchitectureExplorer();
+</script>
